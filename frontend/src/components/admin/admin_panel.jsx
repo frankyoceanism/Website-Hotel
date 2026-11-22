@@ -1,0 +1,116 @@
+import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router";
+import { useAuth } from "../../data/authcontext.jsx";
+import { adminApi } from "../../data/adminservice.js";
+import { ConfirmDialog, Toast } from "./admin_ui.jsx";
+import Dashboard from "./admin_dashboard.jsx";
+import AdminBookings from "./admin_bookings.jsx";
+import AdminRooms from "./admin_rooms.jsx";
+import AdminUsers from "./admin_users.jsx";
+import AdminAddons from "./admin_addons.jsx";
+import "./admin.css";
+
+// section: "dashboard" | "bookings" | "rooms" | "users" | "addons" (dari rute /admin/:section)
+function AdminPanel({ section }) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+
+  const [data, setData] = useState(null);
+  const [loadError, setLoadError] = useState("");
+  const [toast, setToast] = useState(null);
+  const [confirm, setConfirm] = useState(null);
+
+  const load = useCallback(async () => {
+    const res = await adminApi.getData();
+    if (res.ok) {
+      setData(res.data);
+      setLoadError("");
+    } else {
+      setLoadError(res.message);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  // Pesan hilang sendiri setelah beberapa detik
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 3200);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  // Jalankan satu aksi admin, tampilkan pesan, lalu muat ulang data. Mengembalikan true kalau berhasil.
+  const run = useCallback(
+    async (action) => {
+      const res = await action();
+      setToast({ type: res.ok ? "ok" : "error", text: res.message });
+      if (res.ok) await load();
+      return res.ok;
+    },
+    [load]
+  );
+
+  const goTo = (name) => navigate(name === "dashboard" ? "/admin" : `/admin/${name}`);
+
+  const askConfirm = (opts) => setConfirm(opts);
+
+  const askCancel = (b) =>
+    askConfirm(
+      b.status === "paid"
+        ? {
+            title: `Cancel paid booking BK-${b.id}?`,
+            message: `${b.username}’s booking has already been paid. Cancelling it will also remove it from revenue. Cancel anyway?`,
+            confirmLabel: "Yes, cancel booking",
+            danger: true,
+            onConfirm: () => run(() => adminApi.cancelBooking(b.id)),
+          }
+        : {
+            title: `Cancel BK-${b.id}?`,
+            message: `${b.username}’s ${b.room} booking will be marked as cancelled.`,
+            confirmLabel: "Cancel booking",
+            danger: true,
+            onConfirm: () => run(() => adminApi.cancelBooking(b.id)),
+          }
+    );
+
+  const shared = { data, run, askConfirm, askCancel, goTo, me: user.username, meId: user.id };
+
+  return (
+    <div className="adm">
+      <main className="adm-main">
+        {!data && !loadError && <p className="adm-state">Loading…</p>}
+
+        {loadError && (
+          <div className="adm-state">
+            <p>{loadError}</p>
+            <button type="button" className="adm-btn adm-btn--primary" onClick={load}>Try again</button>
+          </div>
+        )}
+
+        {data && section === "dashboard" && <Dashboard {...shared} />}
+        {data && section === "bookings" && <AdminBookings {...shared} />}
+        {data && section === "rooms" && <AdminRooms {...shared} />}
+        {data && section === "users" && <AdminUsers {...shared} />}
+        {data && section === "addons" && <AdminAddons {...shared} />}
+      </main>
+
+      {confirm && (
+        <ConfirmDialog
+          {...confirm}
+          onCancel={() => setConfirm(null)}
+          onConfirm={() => {
+            const go = confirm.onConfirm;
+            setConfirm(null);
+            go();
+          }}
+        />
+      )}
+
+      <Toast toast={toast} />
+    </div>
+  );
+}
+
+export default AdminPanel;

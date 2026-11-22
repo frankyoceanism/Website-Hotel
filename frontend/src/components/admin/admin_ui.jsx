@@ -1,0 +1,206 @@
+/* eslint-disable react-refresh/only-export-components */
+import { Fragment, useEffect, useState } from "react";
+
+export const rupiah = (n) => "Rp " + Number(n).toLocaleString("id-ID");
+
+function parse(s) {
+  const [y, m, d] = s.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
+export function nights(a, b) {
+  return Math.round((parse(b) - parse(a)) / 86400000);
+}
+
+export function formatRange(a, b) {
+  const x = parse(a);
+  const y = parse(b);
+  const fmt = (dt, opt) => dt.toLocaleDateString("en-GB", opt);
+  const withYear = { day: "numeric", month: "short", year: "numeric" };
+
+  if (x.getMonth() === y.getMonth() && x.getFullYear() === y.getFullYear()) {
+    return `${x.getDate()}–${fmt(y, withYear)}`;
+  }
+  return `${fmt(x, { day: "numeric", month: "short" })} – ${fmt(y, withYear)}`;
+}
+
+// Sisa waktu bayar untuk booking Pending (expiresAt dalam milidetik)
+export function remaining(expiresAt, now) {
+  const ms = expiresAt - now;
+  if (ms <= 0) return "expiring…";
+  const m = Math.ceil(ms / 60000);
+  const h = Math.floor(m / 60);
+  return h > 0 ? `${h}h ${m % 60}m left` : `${m}m left`;
+}
+
+function useNow(ms) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), ms);
+    return () => clearInterval(t);
+  }, [ms]);
+  return now;
+}
+
+const LABEL = {
+  paid: "Paid", pending: "Pending", cancelled: "Cancelled",
+  available: "Available", unavailable: "Unavailable",
+  admin: "Admin", customer: "Customer",
+};
+
+export function Badge({ kind }) {
+  return <span className={`adm-badge adm-badge--${kind}`}>{LABEL[kind] || kind}</span>;
+}
+
+export function PageHead({ eyebrow, title, subtitle, children }) {
+  return (
+    <div className="adm-head">
+      <div>
+        <p className="adm-eyebrow">{eyebrow}</p>
+        <h1 className="adm-title">{title}</h1>
+        {subtitle && <p className="adm-sub">{subtitle}</p>}
+      </div>
+      {children && <div className="adm-head__actions">{children}</div>}
+    </div>
+  );
+}
+
+export function Modal({ title, onClose, children }) {
+  useEffect(() => {
+    const onKey = (e) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div className="adm-overlay" onMouseDown={onClose}>
+      <div
+        className="adm-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        onMouseDown={(e) => e.stopPropagation()}
+      >
+        <h3 className="adm-modal__title">{title}</h3>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function ConfirmDialog({ title, message, confirmLabel, danger, onConfirm, onCancel }) {
+  return (
+    <Modal title={title} onClose={onCancel}>
+      <p className="adm-modal__text">{message}</p>
+      <div className="adm-modal__actions">
+        <button type="button" className="adm-btn adm-btn--ghost" onClick={onCancel}>Keep it</button>
+        <button
+          type="button"
+          className={`adm-btn ${danger ? "adm-btn--danger" : "adm-btn--primary"}`}
+          onClick={onConfirm}
+        >
+          {confirmLabel}
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+export function Toast({ toast }) {
+  if (!toast) return null;
+  return (
+    <div className={`adm-toast adm-toast--${toast.type}`} role="status">
+      {toast.text}
+    </div>
+  );
+}
+
+// Klik ID booking untuk membuka rincian (tamu, pembayaran, add-on, kamar yang terpilih otomatis)
+export function BookingsTable({ rows, onCancel }) {
+  const [openId, setOpenId] = useState(null);
+  const now = useNow(30000);
+  const cols = onCancel ? 7 : 6;
+
+  return (
+    <div className="adm-table-wrap">
+      <table className="adm-table">
+        <thead>
+          <tr>
+            <th>Booking ID</th>
+            <th>Username</th>
+            <th>Room</th>
+            <th>Dates</th>
+            <th>Total</th>
+            <th>Status</th>
+            {onCancel && <th className="adm-right">Action</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((b) => {
+            const open = openId === b.id;
+            return (
+              <Fragment key={b.id}>
+                <tr>
+                  <td>
+                    <button
+                      type="button"
+                      className="adm-expand"
+                      aria-expanded={open}
+                      onClick={() => setOpenId(open ? null : b.id)}
+                    >
+                      BK-{b.id}
+                      <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="1.5" className={open ? "is-open" : ""}>
+                        <path d="M2 4l4 4 4-4" />
+                      </svg>
+                    </button>
+                  </td>
+                  <td className="adm-strong">{b.username}</td>
+                  <td>
+                    {b.room}
+                    <span className="adm-muted"> #{b.roomId}</span>
+                  </td>
+                  <td>
+                    {formatRange(b.checkIn, b.checkOut)}
+                    <span className="adm-muted"> · {nights(b.checkIn, b.checkOut)}n</span>
+                  </td>
+                  <td className="adm-strong">{rupiah(b.total)}</td>
+                  <td>
+                    <Badge kind={b.status} />
+                    {b.status === "pending" && b.expiresAt && (
+                      <span className="adm-muted adm-left">{remaining(b.expiresAt, now)}</span>
+                    )}
+                  </td>
+                  {onCancel && (
+                    <td className="adm-right">
+                      {b.status !== "cancelled" && (
+                        <button type="button" className="adm-link adm-link--danger" onClick={() => onCancel(b)}>
+                          Cancel
+                        </button>
+                      )}
+                    </td>
+                  )}
+                </tr>
+
+                {open && (
+                  <tr className="adm-detail-row">
+                    <td colSpan={cols}>
+                      <div className="adm-detail">
+                        <div><span>Guests</span>{b.guests}</div>
+                        <div><span>Payment</span>{b.bank ? `${b.bank} · ${b.vaNumber}` : "—"}</div>
+                        <div><span>Add-ons</span>{b.addons.length ? b.addons.join(", ") : "None"}</div>
+                        <div><span>Assigned room</span>{b.room} (room #{b.roomId})</div>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
+            );
+          })}
+          {rows.length === 0 && (
+            <tr><td className="adm-empty" colSpan={cols}>No bookings found.</td></tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
