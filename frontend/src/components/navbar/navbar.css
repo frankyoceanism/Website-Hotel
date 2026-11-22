@@ -181,11 +181,66 @@
   text-decoration: none;
 }
 
-/* Admin */
+/* Admin (varian navbar untuk halaman admin) */
 .navbar-admin {
-  justify-content: space-between;
-  background-color: white;
-  color: #333;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: 82px;
+  padding: 0 56px;
+  background-color: #050d2b;
+  color: #fff;
+  box-shadow: none;
+  font-family: "Jost", "Segoe UI", sans-serif;
+}
+
+.navbar-admin .navbar-brand {
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+}
+
+.navbar-admin .nav-actions {
+  justify-self: end;
+}
+
+.admin-tabs {
+  display: flex;
+  gap: 40px;
+  height: 100%;
+}
+
+.admin-tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  color: rgba(255, 255, 255, 0.78);
+  text-decoration: none;
+  font-size: 15px;
+  font-weight: 500;
+  transition: color 0.2s ease;
+}
+
+.admin-tab:hover,
+.admin-tab.is-active {
+  color: #fff;
+}
+
+.admin-tab.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background-color: #b9a690;
+}
+
+.navbar-admin .nav-avatar {
+  background-color: #1b2347;
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #fff;
 }
 
 
@@ -394,5 +449,38 @@
   .btn-text {
     padding: 8px 14px;
     font-size: 12px;
+  }
+}
+
+
+/* ==============================
+   NAVBAR ADMIN - RESPONSIVE
+================================ */
+
+@media (max-width: 1100px) {
+  .navbar-admin {
+    padding: 0 28px;
+  }
+}
+
+@media (max-width: 780px) {
+  .navbar-admin {
+    grid-template-columns: 1fr auto;
+    height: auto;
+    padding: 14px 5% 0;
+    row-gap: 10px;
+  }
+
+  .admin-tabs {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    gap: 26px;
+    height: 44px;
+    overflow-x: auto;
+  }
+
+  /* Link di dalam popup profil ikut tersembunyi oleh aturan .nav-actions a di atas, tampilkan lagi */
+  .nav-actions .nav-menu a {
+    display: block;
   }
 }

@@ -1,7 +1,16 @@
 import { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../../data/authcontext.jsx';
 import './navbar.css';
+
+// Tab untuk varian admin. Tiap tab adalah rute, jadi tombol Back browser tetap berfungsi.
+const ADMIN_TABS = [
+  ['/admin', 'Dashboard'],
+  ['/admin/bookings', 'Bookings'],
+  ['/admin/rooms', 'Rooms'],
+  ['/admin/users', 'Users'],
+  ['/admin/addons', 'Add-ons'],
+];
 
 function UserIcon() {
   return (
@@ -12,13 +21,17 @@ function UserIcon() {
   );
 }
 
-function Navbar({ solid = false }) {
+// variant="admin" -> navbar navy dengan tab admin; selain itu navbar publik seperti biasa
+function Navbar({ solid = false, variant = 'default' }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
   const menuRef = useRef(null);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { user, loading, openAuth, logout } = useAuth();
+
+  const isAdminBar = variant === 'admin';
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 50);
@@ -48,6 +61,11 @@ function Navbar({ solid = false }) {
   }, [menuOpen]);
 
   const showSolid = solid || isScrolled;
+  const barClass = isAdminBar
+    ? 'navbar-admin'
+    : showSolid
+      ? 'navbar-solid'
+      : 'navbar-transparent';
 
   const handleLogout = async () => {
     setMenuOpen(false);
@@ -55,11 +73,29 @@ function Navbar({ solid = false }) {
     navigate('/');
   };
 
+  const currentPath = pathname.length > 1 ? pathname.replace(/\/$/, '') : pathname;
+
   return (
-    <nav className={`navbar-container ${showSolid ? 'navbar-solid' : 'navbar-transparent'}`}>
+    <nav className={`navbar-container ${barClass}`}>
       <div className="navbar-brand">AmbaVille</div>
+
+      {isAdminBar && (
+        <div className="admin-tabs" role="navigation" aria-label="Admin">
+          {ADMIN_TABS.map(([to, label]) => (
+            <Link
+              key={to}
+              to={to}
+              className={`admin-tab ${currentPath === to ? 'is-active' : ''}`}
+              aria-current={currentPath === to ? 'page' : undefined}
+            >
+              {label}
+            </Link>
+          ))}
+        </div>
+      )}
+
       <div className="nav-actions">
-        {showSolid && (
+        {!isAdminBar && showSolid && (
           <>
             <Link to="/">Overview</Link>
             <Link to="/rooms">Accomodations</Link>
@@ -89,9 +125,15 @@ function Navbar({ solid = false }) {
                 <div className="nav-menu__user">{user.username}</div>
 
                 {user.role === 'admin' ? (
-                  <Link to="/admin" role="menuitem" onClick={() => setMenuOpen(false)}>
-                    Admin Dashboard
-                  </Link>
+                  isAdminBar ? (
+                    <Link to="/" role="menuitem" onClick={() => setMenuOpen(false)}>
+                      View website
+                    </Link>
+                  ) : (
+                    <Link to="/admin" role="menuitem" onClick={() => setMenuOpen(false)}>
+                      Admin Dashboard
+                    </Link>
+                  )
                 ) : (
                   <Link to="/my-bookings" role="menuitem" onClick={() => setMenuOpen(false)}>
                     Your Bookings
