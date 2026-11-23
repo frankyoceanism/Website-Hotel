@@ -1,31 +1,69 @@
 import calendar
+import os
 import re
 import secrets
-from datetime import date, datetime, timedelta
+import time
+from contextlib import contextmanager
+from datetime import date, datetime, timedelta, timezone
 
 import mysql.connector
 from flask import (Flask, abort, flash, g, jsonify, redirect,
                    render_template, request, session)
 from werkzeug.security import check_password_hash, generate_password_hash
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+def baca_secret_key():
+    """Kunci sesi: dari env SECRET_KEY, kalau tidak ada dari file .secret_key.
+    File dibuat otomatis (acak) kalau belum ada. Jangan di-commit / dibagikan."""
+    dari_env = os.environ.get("SECRET_KEY")
+    if dari_env:
+        return dari_env
+    path = os.path.join(BASE_DIR, ".secret_key")
+    try:
+        with open(path, encoding="utf-8") as f:
+            kunci = f.read().strip()
+        if len(kunci) >= 32:
+            return kunci
+    except FileNotFoundError:
+        pass
+    kunci = secrets.token_hex(32)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(kunci)
+    return kunci
+
+
 app = Flask(__name__)
-app.secret_key = "ganti-dengan-kunci-rahasia-kamu"
+app.secret_key = baca_secret_key()
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+# set SESSION_COOKIE_SECURE=1 kalau sudah memakai HTTPS
+app.config["SESSION_COOKIE_SECURE"] = os.environ.get("SESSION_COOKIE_SECURE") == "1"
 
 DB = {
-    "host": "localhost",
-    "user": "root",
-    "password": "",
-    "database": "hotel",
+    "host": os.environ.get("DB_HOST", "localhost"),
+    "user": os.environ.get("DB_USER", "root"),
+    "password": os.environ.get("DB_PASSWORD", ""),
+    "database": os.environ.get("DB_NAME", "hotel"),
 }
 
-# alamat frontend React yang boleh akses /api
-FRONTEND = ["http://localhost:5173", "http://127.0.0.1:5173"]
+# alamat frontend React yang boleh akses /api (pisahkan dengan koma)
+FRONTEND = [o.strip() for o in os.environ.get(
+    "FRONTEND_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+).split(",") if o.strip()]
 BATAS_BAYAR_JAM = 2
 MAKS_MALAM = 60
 MAKS_TAMU = 20
 BANK = ["BCA", "MANDIRI", "BNI"]
 STATUS_API = {"menunggu": "pending", "lunas": "paid", "batal": "cancelled"}
+STATUS_KAMAR_API = {"tersedia": "available", "tidak tersedia": "unavailable"}
+STATUS_KAMAR_DB = {"available": "Tersedia", "unavailable": "Tidak Tersedia"}
+
+# batas percobaan login gagal: MAKS_GAGAL kali per JENDELA_DETIK per (ip, username)
+MAKS_GAGAL = 5
+JENDELA_DETIK = 300
+_gagal_login = {}
 
 
 # ---------- database ----------
@@ -67,6 +105,43 @@ def jalankan(sql, params=()):
     return id_baru
 
 
+@contextmanager
+def transaksi():
+    """Semua perintah di dalam blok ini berhasil bersama atau batal bersama."""
+    db = get_db()
+    db.start_transaction()
+    try:
+        yield
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+
+def sekarang_utc():
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def sweep_kedaluwarsa():
+    """Booking 'menunggu' yang lewat batas bayar otomatis jadi 'batal',
+    supaya kamarnya bebas lagi."""
+    jalankan("UPDATE bookings SET status = 'batal' "
+             "WHERE LOWER(status) = 'menunggu' "
+             "AND expires_at IS NOT NULL AND expires_at < %s",
+             (sekarang_utc(),))
+
+
+# alamat yang membaca / menghitung ketersediaan, jadi perlu sweep dulu
+PREFIX_SWEEP = ("/api/bookings", "/api/rooms", "/api/room-types", "/api/admin",
+                "/bookings", "/bayar", "/batal", "/riwayat", "/admin", "/hotel")
+
+
+@app.before_request
+def jalankan_sweep():
+    if request.method != "OPTIONS" and request.path.startswith(PREFIX_SWEEP):
+        sweep_kedaluwarsa()
+
+
 # ---------- helper ----------
 
 @app.template_filter("rupiah")
@@ -82,6 +157,35 @@ def halaman_error(pesan, kode=400):
                            petunjuk=None, detail=None), kode
 
 
+def ke_int(nilai):
+    """Ubah ke int bulat, atau None kalau bukan angka bulat yang wajar."""
+    if isinstance(nilai, bool):
+        return None
+    if isinstance(nilai, int):
+        return nilai
+    if isinstance(nilai, float) and nilai.is_integer():
+        return int(nilai)
+    if isinstance(nilai, str) and nilai.strip().isdigit():
+        return int(nilai.strip())
+    return None
+
+
+def login_terkunci(username):
+    kunci = (request.remote_addr, username.lower())
+    sekarang = time.time()
+    percobaan = [t for t in _gagal_login.get(kunci, []) if sekarang - t < JENDELA_DETIK]
+    _gagal_login[kunci] = percobaan
+    return len(percobaan) >= MAKS_GAGAL
+
+
+def catat_gagal(username):
+    _gagal_login.setdefault((request.remote_addr, username.lower()), []).append(time.time())
+
+
+def reset_gagal(username):
+    _gagal_login.pop((request.remote_addr, username.lower()), None)
+
+
 @app.context_processor
 def kirim_csrf():
     if "csrf_token" not in session:
@@ -93,7 +197,9 @@ def kirim_csrf():
 def cek_csrf():
     # form biasa harus bawa csrf_token, /api punya aturan sendiri
     if request.method == "POST" and not request.path.startswith("/api/"):
-        if session.get("csrf_token") != request.form.get("csrf_token"):
+        token = session.get("csrf_token")
+        if not token or not secrets.compare_digest(
+                token, request.form.get("csrf_token", "")):
             abort(400)
 
 
@@ -131,6 +237,20 @@ def error_404(e):
     return halaman_error("Halaman tidak ditemukan.", 404)
 
 
+@app.errorhandler(405)
+def error_405(e):
+    if request.path.startswith("/api/"):
+        return jsonify({"error": "Method not allowed."}), 405
+    return halaman_error("Metode tidak diizinkan.", 405)
+
+
+@app.errorhandler(500)
+def error_500(e):
+    if request.path.startswith("/api/"):
+        return jsonify({"error": "Server error."}), 500
+    return halaman_error("Terjadi kesalahan di server.", 500)
+
+
 # ---------- login, register ----------
 
 @app.route("/")
@@ -146,11 +266,17 @@ def login():
     username = request.form.get("username", "").strip()
     password = request.form.get("password", "")
 
+    if login_terkunci(username):
+        flash("Terlalu banyak percobaan. Coba lagi beberapa menit lagi.", "error")
+        return redirect("/login")
+
     user = ambil_satu("SELECT * FROM users WHERE username = %s", (username,))
     if user is None or not check_password_hash(user["password"], password):
+        catat_gagal(username)
         flash("Username atau password salah.", "error")
         return redirect("/login")
 
+    reset_gagal(username)
     session.clear()
     session["id_user"] = user["id_user"]
     session["username"] = user["username"]
@@ -180,6 +306,10 @@ def register():
         flash("Semua field wajib diisi.", "error")
         return redirect("/register")
 
+    if len(username) > 50 or len(email) > 100 or len(password) > 128:
+        flash("Data terlalu panjang.", "error")
+        return redirect("/register")
+
     if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
         flash("Format email tidak valid.", "error")
         return redirect("/register")
@@ -198,22 +328,18 @@ def register():
         flash("Email sudah terdaftar.", "error")
         return redirect("/register")
 
-    jalankan("INSERT INTO users (username, email, password, role) "
-             "VALUES (%s, %s, %s, 'customer')",
-             (username, email, generate_password_hash(password)))
+    try:
+        jalankan("INSERT INTO users (username, email, password, role) "
+                 "VALUES (%s, %s, %s, 'customer')",
+                 (username, email, generate_password_hash(password)))
+    except mysql.connector.IntegrityError:
+        flash("Username atau email sudah dipakai.", "error")
+        return redirect("/register")
     flash("Pendaftaran berhasil. Silakan login.", "ok")
     return redirect("/login")
 
 
 # ---------- kamar ----------
-
-@app.route("/rooms")
-def rooms_json():
-    rooms = ambil_semua("SELECT * FROM rooms")
-    for r in rooms:
-        r["harga_per_malam"] = float(r["harga_per_malam"])
-    return jsonify(rooms)
-
 
 @app.route("/hotel")
 @harus_login
@@ -225,7 +351,7 @@ def hotel():
     return render_template("rooms.html", rooms=rooms)
 
 
-# ---------- booking ----------
+# ---------- booking (halaman web lama) ----------
 
 @app.route("/bookings/<int:id_room>", methods=["GET", "POST"])
 @harus_login
@@ -248,34 +374,16 @@ def booking(id_room):
         return render_template("booking.html", room=room, addons=addons)
 
     balik = f"/bookings/{id_room}"
-    tgl_masuk = request.form.get("tanggal_checkin", "")
-    tgl_keluar = request.form.get("tanggal_checkout", "")
-
-    try:
-        masuk = datetime.strptime(tgl_masuk, "%Y-%m-%d").date()
-        keluar = datetime.strptime(tgl_keluar, "%Y-%m-%d").date()
-    except ValueError:
-        flash("Format tanggal tidak valid.", "error")
+    masuk, keluar, malam, error = cek_tanggal(
+        request.form.get("tanggal_checkin", ""),
+        request.form.get("tanggal_checkout", ""))
+    if error:
+        flash(error, "error")
         return redirect(balik)
 
-    if masuk < date.today():
-        flash("Tanggal check-in tidak boleh di masa lalu.", "error")
-        return redirect(balik)
-
-    malam = (keluar - masuk).days
-    if malam <= 0:
-        flash("Tanggal check-out harus setelah check-in.", "error")
-        return redirect(balik)
-
-    # cek apakah kamar sudah dipesan di tanggal itu
-    if kamar_bentrok(id_room, tgl_masuk, tgl_keluar):
-        flash("Kamar sudah dibooking pada tanggal tersebut.", "error")
-        return redirect(balik)
-
-    # hitung total harga
-    total = malam * room["harga_per_malam"]
+    # harga add-on diambil dari database
     addon_dipilih = []
-    for id_addon in request.form.getlist("addons"):
+    for id_addon in sorted(set(request.form.getlist("addons"))):
         if not id_addon.isdigit():
             continue
         a = ambil_satu("SELECT * FROM addons WHERE id_addon = %s", (id_addon,))
@@ -285,16 +393,26 @@ def booking(id_room):
             flash(f"Add-on {a['nama_addon']} sedang tidak tersedia.", "error")
             return redirect(balik)
         addon_dipilih.append(a)
-        total += a["harga"]
 
-    id_booking = jalankan(
-        "INSERT INTO bookings (id_user, id_room, tanggal_checkin, "
-        "tanggal_checkout, total_harga, status) "
-        "VALUES (%s, %s, %s, %s, %s, 'Menunggu')",
-        (session["id_user"], id_room, tgl_masuk, tgl_keluar, total))
-    for a in addon_dipilih:
-        jalankan("INSERT INTO booking_addons (id_booking, id_addon) "
-                 "VALUES (%s, %s)", (id_booking, a["id_addon"]))
+    batas = sekarang_utc() + timedelta(hours=BATAS_BAYAR_JAM)
+    with transaksi():
+        # kunci baris kamar supaya dua orang tidak memesan kamar yang sama
+        ambil_satu("SELECT id_room FROM rooms WHERE id_room = %s FOR UPDATE",
+                   (id_room,))
+        if kamar_bentrok(id_room, masuk, keluar):
+            flash("Kamar sudah dibooking pada tanggal tersebut.", "error")
+            return redirect(balik)
+
+        total = malam * int(room["harga_per_malam"]) + sum(
+            int(a["harga"]) for a in addon_dipilih)
+        id_booking = jalankan(
+            "INSERT INTO bookings (id_user, id_room, tanggal_checkin, "
+            "tanggal_checkout, jumlah_tamu, total_harga, status, expires_at) "
+            "VALUES (%s, %s, %s, %s, 1, %s, 'Menunggu', %s)",
+            (session["id_user"], id_room, masuk, keluar, total, batas))
+        for a in addon_dipilih:
+            jalankan("INSERT INTO booking_addons (id_booking, id_addon) "
+                     "VALUES (%s, %s)", (id_booking, a["id_addon"]))
 
     flash("Booking berhasil dibuat. Silakan lakukan pembayaran.", "ok")
     return redirect(f"/bayar/{id_booking}")
@@ -327,7 +445,7 @@ def riwayat():
     return render_template("bookings.html", bookings=data)
 
 
-# ---------- pembayaran & pembatalan ----------
+# ---------- pembayaran & pembatalan (halaman web lama) ----------
 
 @app.route("/bayar/<int:id_booking>", methods=["GET", "POST"])
 @harus_login
@@ -350,11 +468,12 @@ def bayar(id_booking):
     if status == "lunas":
         return redirect("/riwayat")
     if status == "batal":
-        flash("Booking ini sudah dibatalkan.", "error")
+        flash("Booking ini sudah dibatalkan atau kedaluwarsa.", "error")
         return redirect("/riwayat")
 
     if request.method == "POST":
-        jalankan("UPDATE bookings SET status = 'lunas' WHERE id_booking = %s",
+        jalankan("UPDATE bookings SET status = 'lunas' "
+                 "WHERE id_booking = %s AND LOWER(status) = 'menunggu'",
                  (id_booking,))
         flash("Pembayaran berhasil.", "ok")
         return redirect("/riwayat")
@@ -387,7 +506,7 @@ def batal(id_booking):
     return redirect("/riwayat")
 
 
-# ---------- admin ----------
+# ---------- admin (halaman web lama) ----------
 
 @app.route("/admin")
 @harus_admin
@@ -414,8 +533,8 @@ def tambah_kamar():
     harga = request.form.get("harga_per_malam", "").strip()
     kapasitas = request.form.get("kapasitas", "").strip()
 
-    if (not tipe or not harga.isdigit() or int(harga) <= 0
-            or not kapasitas.isdigit() or int(kapasitas) < 1):
+    if (not tipe or len(tipe) > 50 or not harga.isdigit() or int(harga) <= 0
+            or not kapasitas.isdigit() or not 1 <= int(kapasitas) <= MAKS_TAMU):
         flash("Data kamar tidak valid.", "error")
         return redirect("/admin")
 
@@ -491,7 +610,7 @@ def tambah_addon():
     nama = request.form.get("nama_addon", "").strip()
     harga = request.form.get("harga", "").strip()
 
-    if not nama or not harga.isdigit() or int(harga) <= 0:
+    if not nama or len(nama) > 100 or not harga.isdigit() or int(harga) <= 0:
         flash("Data add-on tidak valid.", "error")
         return redirect("/admin")
 
@@ -525,7 +644,7 @@ def api_error(pesan, kode):
 @app.before_request
 def cek_json_api():
     # POST ke /api harus JSON, jadi tidak bisa dikirim dari form web lain
-    if request.path.startswith("/api/") and request.method == "POST":
+    if request.path.startswith("/api/") and request.method in ("POST", "PATCH"):
         if not request.is_json:
             return api_error("Content-Type must be application/json.", 415)
 
@@ -551,6 +670,17 @@ def api_harus_login(f):
     return bungkus
 
 
+def api_harus_admin(f):
+    def bungkus(*args, **kwargs):
+        if "id_user" not in session:
+            return api_error("Please sign in first.", 401)
+        if session.get("role") != "admin":
+            return api_error("Admin access only.", 403)
+        return f(*args, **kwargs)
+    bungkus.__name__ = f.__name__
+    return bungkus
+
+
 def data_user(u):
     return {"id": u["id_user"], "name": u["username"],
             "username": u["username"], "role": u["role"]}
@@ -567,6 +697,7 @@ def api_me():
     if u is None:
         session.clear()
         return jsonify({"loggedIn": False})
+    session["role"] = u["role"]
     return jsonify({"loggedIn": True, "user": data_user(u)})
 
 
@@ -589,10 +720,13 @@ def api_register():
     if ambil_satu("SELECT 1 AS x FROM users WHERE email = %s", (email,)):
         return api_error("Email is already registered.", 409)
 
-    id_user = jalankan(
-        "INSERT INTO users (username, email, password, role) "
-        "VALUES (%s, %s, %s, 'customer')",
-        (username, email, generate_password_hash(password)))
+    try:
+        id_user = jalankan(
+            "INSERT INTO users (username, email, password, role) "
+            "VALUES (%s, %s, %s, 'customer')",
+            (username, email, generate_password_hash(password)))
+    except mysql.connector.IntegrityError:
+        return api_error("Username or email is already registered.", 409)
     return jsonify({"user": {"id": id_user, "name": username,
                              "username": username, "role": "customer"}}), 201
 
@@ -603,10 +737,15 @@ def api_login():
     username = str(data.get("username", "")).strip()
     password = str(data.get("password", ""))
 
+    if login_terkunci(username):
+        return api_error("Too many attempts. Please try again in a few minutes.", 429)
+
     user = ambil_satu("SELECT * FROM users WHERE username = %s", (username,))
     if user is None or not check_password_hash(user["password"], password):
+        catat_gagal(username)
         return api_error("Invalid username or password.", 401)
 
+    reset_gagal(username)
     session.clear()
     session["id_user"] = user["id_user"]
     session["username"] = user["username"]
@@ -658,13 +797,39 @@ def cek_tanggal(tgl_masuk, tgl_keluar):
 
 def cek_tamu(nilai):
     """Hasilnya (jumlah_tamu, pesan_error)."""
-    try:
-        tamu = int(nilai)
-    except (TypeError, ValueError):
+    tamu = ke_int(nilai)
+    if tamu is None:
         return 0, "Guests must be a whole number."
     if not 1 <= tamu <= MAKS_TAMU:
         return 0, f"Guests must be between 1 and {MAKS_TAMU}."
     return tamu, None
+
+
+def gabung_tipe(rows):
+    """Kamar bertipe sama digabung jadi satu pilihan (harga termurah)."""
+    tipe = {}
+    for r in rows:
+        if r["tipe_kamar"] not in tipe:
+            tipe[r["tipe_kamar"]] = {
+                "id": r["tipe_kamar"],
+                "name": r["tipe_kamar"],
+                "price": int(r["harga_per_malam"]),   # yang pertama paling murah
+                "capacity": r["kapasitas"],
+                "available": True,
+            }
+        else:
+            t = tipe[r["tipe_kamar"]]
+            t["capacity"] = max(t["capacity"], r["kapasitas"])
+    return sorted(tipe.values(), key=lambda t: (t["price"], t["name"]))
+
+
+@app.route("/api/room-types")
+def api_tipe_kamar():
+    """Semua tipe kamar yang aktif (tanpa memperhatikan tanggal)."""
+    rows = ambil_semua(
+        "SELECT tipe_kamar, harga_per_malam, kapasitas FROM rooms "
+        "WHERE LOWER(status) = 'tersedia' ORDER BY harga_per_malam, id_room")
+    return jsonify(gabung_tipe(rows))
 
 
 @app.route("/api/rooms/availability")
@@ -688,22 +853,7 @@ def api_ketersediaan():
         "  AND b.tanggal_checkin < %s AND b.tanggal_checkout > %s) "
         "ORDER BY r.harga_per_malam, r.id_room",
         (tamu, keluar, masuk))
-
-    # kamar yang tipenya sama digabung jadi satu pilihan
-    tipe = {}
-    for r in rows:
-        if r["tipe_kamar"] not in tipe:
-            tipe[r["tipe_kamar"]] = {
-                "id": r["tipe_kamar"],
-                "name": r["tipe_kamar"],
-                "price": int(r["harga_per_malam"]),   # yang pertama paling murah
-                "capacity": r["kapasitas"],
-                "available": True,
-            }
-        else:
-            t = tipe[r["tipe_kamar"]]
-            t["capacity"] = max(t["capacity"], r["kapasitas"])
-    return jsonify(sorted(tipe.values(), key=lambda t: (t["price"], t["name"])))
+    return jsonify(gabung_tipe(rows))
 
 
 # ---------- booking ----------
@@ -724,16 +874,16 @@ def baca_ref(ref):
     return None
 
 
+def ms_utc(waktu):
+    """datetime UTC (tanpa zona) -> milidetik sejak epoch, atau None."""
+    return calendar.timegm(waktu.timetuple()) * 1000 if waktu else None
+
+
 def data_booking(b):
     addon = ambil_semua("SELECT id_addon FROM booking_addons "
                         "WHERE id_booking = %s ORDER BY id_addon",
                         (b["id_booking"],))
     status = b["status"].lower()
-
-    # batas bayar disimpan sebagai waktu UTC, dikirim ke frontend dalam milidetik
-    batas = None
-    if b["expires_at"]:
-        batas = calendar.timegm(b["expires_at"].timetuple()) * 1000
 
     return {
         "ref": buat_ref(b["id_booking"]),
@@ -746,7 +896,7 @@ def data_booking(b):
         "bank": b["bank"],
         "vaNumber": b["va_number"],
         "total": int(b["total_harga"]),
-        "expiresAt": batas,
+        "expiresAt": ms_utc(b["expires_at"]),
     }
 
 
@@ -809,10 +959,16 @@ def api_buat_booking():
         return api_error("Please choose a valid bank.", 400)
 
     # harga add-on diambil dari database, total dari frontend tidak dipakai
-    try:
-        id_addon = sorted(set(int(i) for i in data.get("addonIds", [])))
-    except (TypeError, ValueError):
+    daftar = data.get("addonIds", [])
+    if not isinstance(daftar, list):
         return api_error("Invalid experiences.", 400)
+    id_addon = set()
+    for i in daftar:
+        angka = ke_int(i)
+        if angka is None:
+            return api_error("Invalid experiences.", 400)
+        id_addon.add(angka)
+    id_addon = sorted(id_addon)
 
     harga_addon = 0
     if id_addon:
@@ -827,10 +983,9 @@ def api_buat_booking():
                 return api_error("One of the experiences is no longer available.", 409)
             harga_addon += int(r["harga"])
 
-    # pakai transaksi + FOR UPDATE supaya dua orang tidak dapat kamar yang sama
-    db = get_db()
-    db.start_transaction()
-    try:
+    # transaksi + FOR UPDATE supaya dua orang tidak dapat kamar yang sama
+    batas = sekarang_utc() + timedelta(hours=BATAS_BAYAR_JAM)
+    with transaksi():
         kandidat = ambil_semua(
             "SELECT id_room, harga_per_malam FROM rooms "
             "WHERE tipe_kamar = %s AND LOWER(status) = 'tersedia' "
@@ -843,11 +998,10 @@ def api_buat_booking():
                 kamar = k
                 break
         if kamar is None:
-            db.rollback()
-            return api_error("This room is no longer available for the selected dates.", 409)
+            return api_error(
+                "This room is no longer available for the selected dates.", 409)
 
         total = malam * int(kamar["harga_per_malam"]) + harga_addon
-        batas = datetime.utcnow() + timedelta(hours=BATAS_BAYAR_JAM)
         id_booking = jalankan(
             "INSERT INTO bookings (id_user, id_room, tanggal_checkin, "
             "tanggal_checkout, jumlah_tamu, total_harga, status, bank, "
@@ -858,10 +1012,6 @@ def api_buat_booking():
         for i in id_addon:
             jalankan("INSERT INTO booking_addons (id_booking, id_addon) "
                      "VALUES (%s, %s)", (id_booking, i))
-        db.commit()
-    except Exception:
-        db.rollback()
-        raise
 
     b = ambil_satu(SQL_BOOKING + "WHERE b.id_booking = %s", (id_booking,))
     return jsonify(data_booking(b)), 201
@@ -870,6 +1020,8 @@ def api_buat_booking():
 @app.route("/api/bookings/<ref>/pay", methods=["PATCH"])
 @api_harus_login
 def api_bayar(ref):
+    if session["role"] == "admin":
+        return api_error("Admins cannot confirm payments.", 403)
     b = booking_milik(ref)
     if b is None:
         return api_error("Booking not found.", 404)
@@ -880,10 +1032,11 @@ def api_bayar(ref):
         return jsonify({"ref": kode, "status": "paid"})
     if status == "batal":
         return api_error("This booking was cancelled or has expired.", 409)
-    if b["expires_at"] and b["expires_at"] < datetime.utcnow():
+    if b["expires_at"] and b["expires_at"] < sekarang_utc():
         return api_error("This booking has expired.", 409)
 
-    jalankan("UPDATE bookings SET status = 'lunas' WHERE id_booking = %s",
+    jalankan("UPDATE bookings SET status = 'lunas' "
+             "WHERE id_booking = %s AND LOWER(status) = 'menunggu'",
              (b["id_booking"],))
     return jsonify({"ref": kode, "status": "paid"})
 
@@ -908,5 +1061,188 @@ def api_batal(ref):
     return jsonify({"ref": kode, "status": "cancelled"})
 
 
+# ---------- API admin ----------
+
+def ok_pesan(pesan, kode=200):
+    return jsonify({"message": pesan}), kode
+
+
+@app.route("/api/admin/data")
+@api_harus_admin
+def api_admin_data():
+    rooms = ambil_semua(
+        "SELECT r.id_room, r.tipe_kamar, r.harga_per_malam, r.kapasitas, r.status, "
+        "(SELECT COUNT(*) FROM bookings b WHERE b.id_room = r.id_room) AS n "
+        "FROM rooms r ORDER BY r.id_room")
+    users = ambil_semua(
+        "SELECT u.id_user, u.username, u.email, u.role, "
+        "(SELECT COUNT(*) FROM bookings b WHERE b.id_user = u.id_user) AS n "
+        "FROM users u ORDER BY u.id_user")
+    addons = ambil_semua(
+        "SELECT a.id_addon, a.nama_addon, a.harga, a.status, "
+        "(SELECT COUNT(*) FROM booking_addons x WHERE x.id_addon = a.id_addon) AS n "
+        "FROM addons a ORDER BY a.id_addon")
+    bookings = ambil_semua(
+        "SELECT b.*, u.username, r.tipe_kamar FROM bookings b "
+        "JOIN users u ON u.id_user = b.id_user "
+        "JOIN rooms r ON r.id_room = b.id_room "
+        "ORDER BY b.id_booking DESC")
+
+    nama_addon = {}
+    for x in ambil_semua(
+            "SELECT ba.id_booking, a.nama_addon FROM booking_addons ba "
+            "JOIN addons a ON a.id_addon = ba.id_addon ORDER BY a.id_addon"):
+        nama_addon.setdefault(x["id_booking"], []).append(x["nama_addon"])
+
+    def status_kamar_api(s):
+        return STATUS_KAMAR_API.get(s.lower(), "unavailable")
+
+    return jsonify({
+        "rooms": [{"id": r["id_room"], "type": r["tipe_kamar"],
+                   "price": int(r["harga_per_malam"]),
+                   "capacity": r["kapasitas"],
+                   "status": status_kamar_api(r["status"]),
+                   "bookingCount": r["n"]} for r in rooms],
+        "users": [{"id": u["id_user"], "username": u["username"],
+                   "email": u["email"], "role": u["role"],
+                   "bookingCount": u["n"]} for u in users],
+        "addons": [{"id": a["id_addon"], "name": a["nama_addon"],
+                    "price": int(a["harga"]),
+                    "status": status_kamar_api(a["status"]),
+                    "usedCount": a["n"]} for a in addons],
+        "bookings": [{
+            "id": b["id_booking"],
+            "ref": buat_ref(b["id_booking"]),
+            "username": b["username"],
+            "room": b["tipe_kamar"],
+            "roomId": b["id_room"],
+            "checkIn": str(b["tanggal_checkin"]),
+            "checkOut": str(b["tanggal_checkout"]),
+            "guests": b["jumlah_tamu"],
+            "total": int(b["total_harga"]),
+            "status": STATUS_API.get(b["status"].lower(), b["status"].lower()),
+            "bank": b["bank"],
+            "vaNumber": b["va_number"],
+            "expiresAt": ms_utc(b["expires_at"]),
+            "addons": nama_addon.get(b["id_booking"], []),
+        } for b in bookings],
+    })
+
+
+def body_json():
+    data = request.get_json(silent=True)
+    return data if isinstance(data, dict) else {}
+
+
+@app.route("/api/admin/rooms", methods=["POST"])
+@api_harus_admin
+def api_admin_tambah_kamar():
+    data = body_json()
+    tipe = str(data.get("type", "")).strip()
+    harga = ke_int(data.get("price"))
+    kapasitas = ke_int(data.get("capacity"))
+
+    if (not tipe or len(tipe) > 50 or harga is None or harga <= 0
+            or kapasitas is None or not 1 <= kapasitas <= MAKS_TAMU):
+        return api_error("Room data is not valid.", 400)
+
+    jalankan("INSERT INTO rooms (tipe_kamar, harga_per_malam, kapasitas, status) "
+             "VALUES (%s, %s, %s, 'Tersedia')", (tipe, harga, kapasitas))
+    return ok_pesan("Room added.", 201)
+
+
+@app.route("/api/admin/rooms/<int:id_room>/status", methods=["POST"])
+@api_harus_admin
+def api_admin_status_kamar(id_room):
+    baru = STATUS_KAMAR_DB.get(body_json().get("status"))
+    if baru is None:
+        return api_error("Status must be available or unavailable.", 400)
+    if ambil_satu("SELECT 1 AS x FROM rooms WHERE id_room = %s", (id_room,)) is None:
+        return api_error("Room not found.", 404)
+    jalankan("UPDATE rooms SET status = %s WHERE id_room = %s", (baru, id_room))
+    return ok_pesan("Room status updated.")
+
+
+@app.route("/api/admin/rooms/<int:id_room>/delete", methods=["POST"])
+@api_harus_admin
+def api_admin_hapus_kamar(id_room):
+    if ambil_satu("SELECT 1 AS x FROM rooms WHERE id_room = %s", (id_room,)) is None:
+        return api_error("Room not found.", 404)
+    pakai = ambil_satu("SELECT COUNT(*) AS n FROM bookings WHERE id_room = %s",
+                       (id_room,))
+    if pakai["n"] > 0:
+        return api_error("This room has booking history. Deactivate it instead.", 400)
+    jalankan("DELETE FROM rooms WHERE id_room = %s", (id_room,))
+    return ok_pesan("Room deleted.")
+
+
+@app.route("/api/admin/users/<int:id_user>/delete", methods=["POST"])
+@api_harus_admin
+def api_admin_hapus_user(id_user):
+    if id_user == session["id_user"]:
+        return api_error("You can't delete your own account.", 400)
+    if ambil_satu("SELECT 1 AS x FROM users WHERE id_user = %s", (id_user,)) is None:
+        return api_error("User not found.", 404)
+    pakai = ambil_satu("SELECT COUNT(*) AS n FROM bookings WHERE id_user = %s",
+                       (id_user,))
+    if pakai["n"] > 0:
+        return api_error("This user has booking history and can't be deleted.", 400)
+    jalankan("DELETE FROM users WHERE id_user = %s", (id_user,))
+    return ok_pesan("User deleted.")
+
+
+@app.route("/api/admin/bookings/<int:id_booking>/cancel", methods=["POST"])
+@api_harus_admin
+def api_admin_batal_booking(id_booking):
+    b = ambil_satu("SELECT status FROM bookings WHERE id_booking = %s",
+                   (id_booking,))
+    if b is None:
+        return api_error("Booking not found.", 404)
+    if b["status"].lower() == "batal":
+        return api_error("This booking is already cancelled.", 400)
+    jalankan("UPDATE bookings SET status = 'batal' WHERE id_booking = %s",
+             (id_booking,))
+    return ok_pesan("Booking cancelled.")
+
+
+@app.route("/api/admin/addons", methods=["POST"])
+@api_harus_admin
+def api_admin_tambah_addon():
+    data = body_json()
+    nama = str(data.get("name", "")).strip()
+    harga = ke_int(data.get("price"))
+    if not nama or len(nama) > 100 or harga is None or harga <= 0:
+        return api_error("Add-on data is not valid.", 400)
+    jalankan("INSERT INTO addons (nama_addon, harga) VALUES (%s, %s)",
+             (nama, harga))
+    return ok_pesan("Add-on added.", 201)
+
+
+@app.route("/api/admin/addons/<int:id_addon>/status", methods=["POST"])
+@api_harus_admin
+def api_admin_status_addon(id_addon):
+    baru = STATUS_KAMAR_DB.get(body_json().get("status"))
+    if baru is None:
+        return api_error("Status must be available or unavailable.", 400)
+    if ambil_satu("SELECT 1 AS x FROM addons WHERE id_addon = %s", (id_addon,)) is None:
+        return api_error("Add-on not found.", 404)
+    jalankan("UPDATE addons SET status = %s WHERE id_addon = %s", (baru, id_addon))
+    return ok_pesan("Add-on status updated.")
+
+
+@app.route("/api/admin/addons/<int:id_addon>/delete", methods=["POST"])
+@api_harus_admin
+def api_admin_hapus_addon(id_addon):
+    if ambil_satu("SELECT 1 AS x FROM addons WHERE id_addon = %s", (id_addon,)) is None:
+        return api_error("Add-on not found.", 404)
+    pakai = ambil_satu("SELECT COUNT(*) AS n FROM booking_addons WHERE id_addon = %s",
+                       (id_addon,))
+    if pakai["n"] > 0:
+        return api_error("This add-on is used in a booking. Deactivate it instead.", 400)
+    jalankan("DELETE FROM addons WHERE id_addon = %s", (id_addon,))
+    return ok_pesan("Add-on deleted.")
+
+
 if __name__ == "__main__":
-    app.run(debug=True)
+    # debug mati secara default; nyalakan lokal dengan: FLASK_DEBUG=1 python app.py
+    app.run(debug=os.environ.get("FLASK_DEBUG") == "1")
