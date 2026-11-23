@@ -1,8 +1,9 @@
-import { Routes, Route } from 'react-router'
+import { Routes, Route, Navigate } from 'react-router'
 import Overview from './pages/overview.jsx';
 import Rooms from './pages/rooms.jsx';
 import Experience from './pages/experiencesPage.jsx';
 import Bookings from './pages/bookings.jsx';
+import MyBookings from './pages/myBookings.jsx';
 import Admin from './pages/admin.jsx';
 
 
@@ -14,7 +15,9 @@ function App() {
       <Route path="/rooms" element={<Rooms/>}/>
       <Route path="/experiences" element={<Experience />}/>
       <Route path="/bookings" element={<Bookings/>}/>
+      <Route path="/my-bookings" element={<MyBookings/>}/>
       <Route path="/admin/:section?" element={<Admin/>}/>
+      <Route path="*" element={<Navigate to="/" replace />}/>
     </Routes>
   );
 }

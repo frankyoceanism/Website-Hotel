@@ -27,7 +27,7 @@ const BENEFITS = [
 ];
 
 // Foto latar Sign Up
-const PANEL_IMAGE = "/images/auth-bg.jpg";
+const PANEL_IMAGE = "/images/auth-bg.svg";
 
 /* ---------- Ikon ---------- */
 

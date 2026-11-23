@@ -13,6 +13,7 @@ function VirtualAccountStep({ booking, onRestart }) {
   const [status, setStatus] = useState(booking.status);
   const [left, setLeft] = useState(() => Math.max(0, booking.expiresAt - Date.now()));
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
 
   // Satu timer per detik; sisa waktu dihitung dari expiresAt (aman saat refresh)
   useEffect(() => {
@@ -26,20 +27,32 @@ function VirtualAccountStep({ booking, onRestart }) {
 
   const handleSubmit = async () => {
     setBusy(true);
-    await payBooking(booking.ref);
-    setStatus("paid");
-    setBusy(false);
+    setError("");
+    try {
+      await payBooking(booking.ref);
+      setStatus("paid");
+    } catch (e) {
+      setError(e.message);
+      if (e.status === 409) setLeft(0); // server bilang sudah kedaluwarsa / dibatalkan
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleCancel = async () => {
     if (!window.confirm("Cancel this booking?")) return;
-    await cancelBooking(booking.ref);
-    navigate("/");
+    setError("");
+    try {
+      await cancelBooking(booking.ref);
+      navigate("/");
+    } catch (e) {
+      setError(e.message);
+    }
   };
 
   const handlePayLater = () => {
-    payLater(booking.ref);
-    navigate("/"); // TODO: ganti ke halaman "Your Bookings" kalau sudah ada
+    payLater();
+    navigate("/my-bookings");
   };
 
   const heading = paid ? "Payment received" : expired ? "Booking expired" : "Waiting payment";
@@ -78,10 +91,16 @@ function VirtualAccountStep({ booking, onRestart }) {
           </p>
         )}
 
+        {error && (
+          <p className="bk-error" role="alert">
+            {error}
+          </p>
+        )}
+
         <div className="bk-actions">
           {paid && (
-            <button type="button" className="bk-btn bk-btn--wide" onClick={() => navigate("/")}>
-              Back to overview
+            <button type="button" className="bk-btn bk-btn--wide" onClick={() => navigate("/my-bookings")}>
+              View my bookings
             </button>
           )}
           {expired && (

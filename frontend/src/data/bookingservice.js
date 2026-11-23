@@ -1,24 +1,34 @@
 // =====================================================================
-// bookingService.js
-// Satu-satunya file yang perlu diganti saat backend Flask siap.
-// Sekarang semua fungsi memakai data dari /data dan data palsu.
-// Komponen tidak tahu data datang dari mana, jadi tidak perlu diubah.
+// bookingservice.js
+// Semua data booking diambil dari / dikirim ke backend Flask (/api/...).
+// Harga, ketersediaan, nomor VA, dan batas waktu bayar dihitung di server;
+// frontend tidak pernah mengirim total harga.
 // =====================================================================
-import rooms from "../data/rooms.js";
-import experiences from "../data/experience.js";
+import { request } from "../api.js";
+import rooms, { defaultRoomLook } from "./rooms.js";
+import experiences, { defaultExperienceLook } from "./experience.js";
 
-const HOLD_MS = 2 * 60 * 60 * 1000; // batas waktu bayar: 2 jam
-const STORAGE_KEY = "luxe_current_booking";
-const wait = (ms = 200) => new Promise((resolve) => setTimeout(resolve, ms));
+const STORAGE_KEY = "ambaville_current_booking"; // hanya menyimpan ref booking
+const json = (body) => JSON.stringify(body);
 
-/* ---------- Helper tampilan & tanggal (tetap dipakai setelah Flask) ---------- */
+// Balasan gagal dari server dijadikan Error supaya mudah di-catch di komponen
+function unwrap(res) {
+  if (!res.ok) {
+    const err = new Error(res.error || "Something went wrong. Please try again.");
+    err.status = res.status;
+    throw err;
+  }
+  return res;
+}
+
+/* ---------- Helper tampilan & tanggal ---------- */
 
 export const formatNum = (n) => Math.round(n).toLocaleString("en-US");
 
 export const roomLabel = (room) =>
-  `${room.name} ${room.category === "SUITE" ? "Suite" : "Rooms"}`;
+  /suite/i.test(room.name) ? room.name : `${room.name} ${room.category === "SUITE" ? "Suite" : "Rooms"}`;
 
-// Tanggal disimpan sebagai teks "YYYY-MM-DD" (mudah dikirim ke Flask/MySQL)
+// Tanggal disimpan sebagai teks "YYYY-MM-DD" (cocok dengan Flask/MySQL)
 export const toISO = (date) => {
   const m = String(date.getMonth() + 1).padStart(2, "0");
   const d = String(date.getDate()).padStart(2, "0");
@@ -50,78 +60,115 @@ export const formatCountdown = (ms) => {
   return `${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
 };
 
-/* ---------- Fungsi data (nanti diganti fetch ke Flask) ---------- */
+/* ---------- Gabungkan data server dengan tampilan statis ---------- */
 
-// Dipakai tombol Reserve di halaman accommodation.
-// FLASK: cek token/session login ke backend.
-export const isLoggedIn = () => true;
+// Data dari server (nama, harga, kapasitas) + tampilan (foto, deskripsi, fasilitas)
+export function withRoomLook(room) {
+  const look = rooms.find((r) => r.name === room.name) || defaultRoomLook;
+  return { ...look, ...room };
+}
 
-// FLASK: GET /api/experiences
+function withExperienceLook(exp) {
+  const look = experiences.find((e) => e.title === exp.title) || defaultExperienceLook;
+  return { ...look, ...exp, image: exp.image || look.image, description: exp.description || look.description };
+}
+
+/* ---------- Data dari server ---------- */
+
+// GET /api/experiences  (hanya yang masih tersedia untuk dipilih)
 export async function getExperiences() {
-  await wait();
-  return experiences;
+  const res = unwrap(await request("/api/experiences"));
+  return res.data.filter((e) => e.available).map(withExperienceLook);
 }
 
-// FLASK: GET /api/rooms/availability?check_in=&check_out=&guests=
-// Sekarang semua kamar dianggap tersedia.
+// GET /api/room-types -> { Standard: { price, capacity }, ... } untuk halaman Accommodation
+export async function getRoomTypes() {
+  const res = unwrap(await request("/api/room-types"));
+  return Object.fromEntries(res.data.map((r) => [r.name, { price: r.price, capacity: r.capacity }]));
+}
+
+// GET /api/rooms/availability?check_in=&check_out=&guests=
 export async function searchAvailability({ checkIn, checkOut, guests }) {
-  await wait();
-  return rooms.map((room) => ({ ...room, available: true }));
+  const qs = new URLSearchParams({ check_in: checkIn, check_out: checkOut, guests: String(guests) });
+  const res = unwrap(await request(`/api/rooms/availability?${qs}`));
+  return res.data.map(withRoomLook);
 }
 
-// FLASK: POST /api/bookings
-// Di backend, Python membuat ref, nomor VA acak, dan expiresAt, lalu
-// menghitung ulang total dari database (jangan percaya total dari frontend).
-export async function createBooking(payload) {
-  await wait(400);
-  const booking = {
-    ...payload,
-    ref: `BK${Math.floor(1000 + Math.random() * 9000)}`,
-    vaNumber: makeVirtualAccount(),
-    status: "pending",
-    expiresAt: Date.now() + HOLD_MS,
-  };
-  sessionStorage.setItem(STORAGE_KEY, JSON.stringify(booking));
-  return booking;
+// POST /api/bookings  (server membuat ref, nomor VA, expiresAt, dan menghitung total)
+export async function createBooking({ checkIn, checkOut, guests, roomId, addonIds, bank }) {
+  const res = unwrap(
+    await request("/api/bookings", {
+      method: "POST",
+      body: json({ checkIn, checkOut, guests, roomId, addonIds, bank }),
+    })
+  );
+  rememberBooking(res.data.ref);
+  return res.data;
 }
 
-// FLASK: PATCH /api/bookings/<ref>/pay  (simulasi "sudah transfer")
+// GET /api/bookings/<ref>
+export async function getBooking(ref) {
+  return unwrap(await request(`/api/bookings/${encodeURIComponent(ref)}`)).data;
+}
+
+// GET /api/bookings  (milik user yang login)
+export async function listBookings() {
+  return unwrap(await request("/api/bookings")).data;
+}
+
+// PATCH /api/bookings/<ref>/pay  (simulasi "sudah transfer")
 export async function payBooking(ref) {
-  await wait();
+  const res = unwrap(await request(`/api/bookings/${encodeURIComponent(ref)}/pay`, { method: "PATCH", body: json({}) }));
   clearCurrentBooking();
-  return { ref, status: "paid" };
+  return { ref: res.ref, status: res.status };
 }
 
-// FLASK: PATCH /api/bookings/<ref>/cancel
+// PATCH /api/bookings/<ref>/cancel
 export async function cancelBooking(ref) {
-  await wait();
+  const res = unwrap(await request(`/api/bookings/${encodeURIComponent(ref)}/cancel`, { method: "PATCH", body: json({}) }));
   clearCurrentBooking();
-  return { ref, status: "cancelled" };
+  return { ref: res.ref, status: res.status };
 }
 
-// Pay Later: di backend booking tetap "pending" di database.
-// Di frontend cukup dilepas dari sessionStorage.
+// Pay Later: booking tetap "pending" di database, cukup dilepas dari sessionStorage.
 export function payLater() {
   clearCurrentBooking();
 }
 
-/* ---------- Penyimpanan sementara (agar refresh di langkah 5 aman) ---------- */
+/* ---------- Ingat booking yang sedang menunggu bayar (aman saat refresh) ---------- */
 
-export function getCurrentBooking() {
+function rememberBooking(ref) {
   try {
-    const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY));
-    return saved && saved.status === "pending" ? saved : null;
+    sessionStorage.setItem(STORAGE_KEY, ref);
   } catch {
-    return null;
+    /* sessionStorage bisa tidak tersedia, abaikan */
   }
 }
 
-export function clearCurrentBooking() {
-  sessionStorage.removeItem(STORAGE_KEY);
+// Booking pending milik user yang belum kedaluwarsa, atau null
+export async function getCurrentBooking() {
+  let ref;
+  try {
+    ref = sessionStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+  if (!ref) return null;
+
+  try {
+    const booking = await getBooking(ref);
+    if (booking.status === "pending" && booking.expiresAt > Date.now()) return booking;
+  } catch {
+    /* tidak ditemukan / belum login: anggap tidak ada */
+  }
+  clearCurrentBooking();
+  return null;
 }
 
-function makeVirtualAccount() {
-  let digits = "8077";
-  for (let i = 0; i < 12; i++) digits += Math.floor(Math.random() * 10);
-  return digits.match(/.{4}/g).join(" ");
+export function clearCurrentBooking() {
+  try {
+    sessionStorage.removeItem(STORAGE_KEY);
+  } catch {
+    /* abaikan */
+  }
 }

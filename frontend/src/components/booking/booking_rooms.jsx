@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Link } from "react-router";
 import { formatNum, roomLabel } from "../../data/bookingservice.js";
+import RoomDetailsModal from "../roomspage/room_detail.jsx";
 
 function RoomImages({ images = [], alt }) {
   const [i, setI] = useState(0);
@@ -26,9 +26,16 @@ function RoomImages({ images = [], alt }) {
 }
 
 function RoomStep({ rooms, guests, selectedId, onSelect }) {
+  const [detailRoom, setDetailRoom] = useState(null);
+
   return (
     <section>
       <h2 className="bk-title">Select your accommodations</h2>
+      {rooms.length === 0 && (
+        <p className="bk-note">
+          No room is available for these dates and number of guests. Please try different dates.
+        </p>
+      )}
       <div className="bk-rooms">
         {rooms.map((room) => {
           const fits = room.capacity >= guests;
@@ -39,8 +46,9 @@ function RoomStep({ rooms, guests, selectedId, onSelect }) {
                 <div className="bk-room__top">
                   <h3>{roomLabel(room)}</h3>
                   <button
+                    type="button"
                     className="bk-room__link"
-                    onClick={() => setSelectedRoom(room)}>
+                    onClick={() => setDetailRoom(room)}>
                       Room Details
                   </button>
                 </div>
@@ -67,6 +75,8 @@ function RoomStep({ rooms, guests, selectedId, onSelect }) {
           );
         })}
       </div>
+
+      {detailRoom && <RoomDetailsModal room={detailRoom} onClose={() => setDetailRoom(null)} />}
     </section>
   );
 }

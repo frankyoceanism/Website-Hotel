@@ -1,14 +1,31 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { useAuth } from "../../data/authcontext.jsx";
-import rooms from "../../data/rooms";
+import staticRooms from "../../data/rooms";
+import { getRoomTypes } from "../../data/bookingservice.js";
 import RoomDetailsModal from "./room_detail";
 import "./room_main.css";
 
 function RoomShowcase() {
   const [selectedRoom, setSelectedRoom] = useState(null);
+  const [live, setLive] = useState({}); // harga & kapasitas terbaru dari database
   const navigate = useNavigate();
   const { user, loading, openAuth } = useAuth();
+
+  useEffect(() => {
+    let batal = false;
+    getRoomTypes()
+      .then((types) => !batal && setLive(types))
+      .catch(() => {}); // kalau server mati, pakai data cadangan
+    return () => {
+      batal = true;
+    };
+  }, []);
+
+  const rooms = useMemo(
+    () => staticRooms.map((r) => ({ ...r, ...(live[r.name] || {}) })),
+    [live]
+  );
 
   const handleReserve = () => {
     if (loading) return; // status login masih dicek
@@ -27,7 +44,7 @@ function RoomShowcase() {
 
       {/* ACCOMMODATION HEADER */}
       <section className="rooms-intro">
-        <h1>Accommodation at AmbaFlat</h1>
+        <h1>Accommodation at AmbaVille</h1>
         <p>
           Inspired by the ancient Bodhisat anecdote of Borehuka,
           AmbaPuri Pavilions and Ulla Kame offer a distinctive
@@ -97,7 +114,7 @@ function RoomShowcase() {
         <h2>Experiences offers</h2>
 
         <p>
-          Discover our experiences offers at AmbaFlat.
+          Discover our experiences offers at AmbaVille.
         </p>
 
         <button

@@ -1,6 +1,9 @@
 /* eslint-disable react-refresh/only-export-components */
 import { Fragment, useEffect, useState } from "react";
 
+// Kode booking sama dengan yang dilihat tamu dan dibuat backend: id 38 -> BK0038
+export const bookingRef = (id) => `BK${String(id).padStart(4, "0")}`;
+
 export const rupiah = (n) => "Rp " + Number(n).toLocaleString("id-ID");
 
 function parse(s) {
@@ -148,7 +151,7 @@ export function BookingsTable({ rows, onCancel }) {
                       aria-expanded={open}
                       onClick={() => setOpenId(open ? null : b.id)}
                     >
-                      BK-{b.id}
+                      {bookingRef(b.id)}
                       <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="1.5" className={open ? "is-open" : ""}>
                         <path d="M2 4l4 4 4-4" />
                       </svg>

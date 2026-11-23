@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900" role="img" aria-label="Cultural Experience">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a2a12"/><stop offset="1" stop-color="#d1a56b"/></linearGradient></defs>
+  <rect width="1200" height="900" fill="url(#g)"/>
+  <g fill="none" stroke="#ffffff" stroke-opacity=".18" stroke-width="2"><path d="M0 702L1200 558"/><path d="M0 792L1200 648"/></g>
+  <text x="50%" y="48%" text-anchor="middle" fill="#fff" font-family="Georgia,serif" font-size="75">Cultural Experience</text>
+  <text x="50%" y="48%" dy="85" text-anchor="middle" fill="#fff" fill-opacity=".7" font-family="Arial,sans-serif" font-size="28">Placeholder image - replace with a real photo</text>
+</svg>

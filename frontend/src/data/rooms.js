@@ -1,41 +1,35 @@
+// Isi tampilan tiap tipe kamar (deskripsi, foto, fasilitas).
+// Harga dan kapasitas di sini hanya cadangan: yang dipakai di halaman booking
+// selalu data dari database lewat /api/room-types dan /api/rooms/availability.
+// Nama (name) HARUS sama dengan kolom tipe_kamar di tabel rooms.
+
+const photos = (slug) => [1, 2, 3].map((n) => `/images/rooms/${slug}-${n}.svg`);
+
 const rooms = [
   {
     id: 1,
     name: "Standard",
     category: "ROOMS",
-    price: 850000,
+    price: 350000,
     description:
       "A comfortable accommodation designed for a relaxing stay, featuring a warm interior and thoughtfully selected amenities.",
     size: "28 m²",
     capacity: 2,
     bedType: "Queen Bed",
-    images: [
-      "/images/rooms/standard-1.jpg",
-      "/images/rooms/standard-2.jpg",
-      "/images/rooms/standard-3.jpg",
-    ],
-    amenities: [
-      "Air Conditioning",
-      "Private Bathroom",
-      "Complimentary Wi-Fi",
-      "Smart Television",
-    ],
+    images: photos("standard"),
+    amenities: ["Air Conditioning", "Private Bathroom", "Complimentary Wi-Fi", "Smart Television"],
   },
   {
     id: 2,
     name: "Deluxe",
     category: "ROOMS",
-    price: 1200000,
+    price: 550000,
     description:
       "An elevated accommodation offering additional space, refined interiors, and a peaceful atmosphere.",
     size: "35 m²",
-    capacity: 3,
+    capacity: 2,
     bedType: "King Bed",
-    images: [
-      "/images/rooms/deluxe-1.jpg",
-      "/images/rooms/deluxe-2.jpg",
-      "/images/rooms/deluxe-3.jpg",
-    ],
+    images: photos("deluxe"),
     amenities: [
       "Air Conditioning",
       "Private Bathroom",
@@ -46,19 +40,35 @@ const rooms = [
   },
   {
     id: 3,
+    name: "Suite",
+    category: "SUITE",
+    price: 950000,
+    description:
+      "A family-friendly suite with a separate sitting area, ideal for longer stays and small groups.",
+    size: "48 m²",
+    capacity: 4,
+    bedType: "King Bed + Sofa Bed",
+    images: photos("suite"),
+    amenities: [
+      "Air Conditioning",
+      "Private Bathroom",
+      "Complimentary Wi-Fi",
+      "Smart Television",
+      "Private Balcony",
+      "Separate Living Area",
+    ],
+  },
+  {
+    id: 4,
     name: "Premium",
     category: "ROOMS",
     price: 1600000,
     description:
       "A spacious retreat combining premium comfort, elegant details, and carefully curated room amenities.",
     size: "42 m²",
-    capacity: 4,
+    capacity: 2,
     bedType: "King Bed",
-    images: [
-      "/images/rooms/premium-1.jpg",
-      "/images/rooms/premium-2.jpg",
-      "/images/rooms/premium-3.jpg",
-    ],
+    images: photos("premium"),
     amenities: [
       "Air Conditioning",
       "Private Bathroom",
@@ -69,20 +79,16 @@ const rooms = [
     ],
   },
   {
-    id: 4,
+    id: 5,
     name: "Exclusive",
     category: "SUITE",
     price: 2200000,
     description:
       "A distinctive suite experience featuring generous living space, sophisticated interiors, and exclusive comforts.",
     size: "55 m²",
-    capacity: 5,
+    capacity: 3,
     bedType: "King Bed",
-    images: [
-      "/images/rooms/exclusive-1.jpg",
-      "/images/rooms/exclusive-2.jpg",
-      "/images/rooms/exclusive-3.jpg",
-    ],
+    images: photos("exclusive"),
     amenities: [
       "Air Conditioning",
       "Private Bathroom",
@@ -94,20 +100,16 @@ const rooms = [
     ],
   },
   {
-    id: 5,
+    id: 6,
     name: "Presidential",
     category: "SUITE",
     price: 3500000,
     description:
       "Our most distinguished accommodation, offering exceptional space, privacy, and an elevated residential experience.",
     size: "85 m²",
-    capacity: 6,
+    capacity: 4,
     bedType: "King Bed",
-    images: [
-      "/images/rooms/presidential-1.jpg",
-      "/images/rooms/presidential-2.jpg",
-      "/images/rooms/presidential-3.jpg",
-    ],
+    images: photos("presidential"),
     amenities: [
       "Air Conditioning",
       "Private Bathroom",
@@ -120,5 +122,15 @@ const rooms = [
     ],
   },
 ];
+
+// Tipe kamar yang dibuat admin tapi belum punya tampilan khusus di atas
+export const defaultRoomLook = {
+  category: "ROOMS",
+  description: "A thoughtfully prepared room for a comfortable stay.",
+  size: "—",
+  bedType: "—",
+  images: ["/images/rooms/default.svg"],
+  amenities: ["Air Conditioning", "Private Bathroom", "Complimentary Wi-Fi"],
+};
 
 export default rooms;

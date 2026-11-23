@@ -1,15 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import rooms from "../../data/rooms.js";
 import "./accomo.css";
 
-// Ganti path gambar sesuai file aktual (taruh di public/images/rooms/ atau import dari src/assets)
-const ROOM_LEVELS = [
-  { id: "standard", name: "Standard", image: "/images/rooms/standard.jpg" },
-  { id: "deluxe", name: "Deluxe", image: "/images/rooms/deluxe.jpg" },
-  { id: "premium", name: "Premium", image: "/images/rooms/premium.jpg" },
-  { id: "executive", name: "Executive", image: "/images/rooms/executive.jpg" },
-  { id: "presidential", name: "Presidential", image: "/images/rooms/presidential.jpg" },
-];
+const ROOM_LEVELS = rooms.map((r) => ({ id: r.id, name: r.name, image: r.images[0] }));
+
 
 // Jumlah kartu yang terlihat sekaligus mengikuti lebar layar
 function getCount() {

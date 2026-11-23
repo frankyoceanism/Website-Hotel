@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { PageHead, BookingsTable } from "./admin_ui.jsx";
+import { PageHead, BookingsTable, bookingRef } from "./admin_ui.jsx";
 
 const FILTERS = [
   ["all", "All"],
@@ -20,7 +20,7 @@ function AdminBookings({ data, askCancel }) {
     if (filter !== "all" && b.status !== filter) return false;
     if (!q) return true;
     return (
-      `bk-${b.id}`.includes(q) ||
+      bookingRef(b.id).toLowerCase().includes(q) ||
       b.username.toLowerCase().includes(q) ||
       b.room.toLowerCase().includes(q)
     );
