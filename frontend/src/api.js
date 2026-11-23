@@ -1,19 +1,26 @@
-async function request(url, options = {}) {
-  const res = await fetch(url, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...options.headers,
-    },
-    credentials: "include",
-  });
+export async function request(url, options = {}) {
+  let res;
+  try {
+    res = await fetch(url, {
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        ...options.headers,
+      },
+      credentials: "include",
+    });
+  } catch {
+    return { ok: false, status: 0, error: "Unable to connect to the server." };
+  }
 
   const data = await res.json().catch(() => ({}));
 
   return {
     ok: res.ok,
     status: res.status,
-    ...data,
+    // objek dibuka ke atas (result.user, result.error); array lewat result.data
+    ...(Array.isArray(data) ? {} : data),
+    data,
   };
 }
 

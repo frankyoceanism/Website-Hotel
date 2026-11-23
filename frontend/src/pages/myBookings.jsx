@@ -1,0 +1,31 @@
+import { useEffect } from "react";
+import { useNavigate } from "react-router";
+import { useAuth } from "../data/authcontext.jsx";
+import Navbar from "../components/navbar/navbar.jsx";
+import MyBookings from "../components/booking/my_bookings.jsx";
+
+function MyBookingsPage() {
+  const { user, loading } = useAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (loading) return;
+
+    if (!user) {
+      navigate("/", { replace: true });
+    } else if (user.role === "admin") {
+      navigate("/admin/bookings", { replace: true });
+    }
+  }, [user, loading, navigate]);
+
+  if (loading || !user || user.role === "admin") return null;
+
+  return (
+    <>
+      <Navbar solid />
+      <MyBookings />
+    </>
+  );
+}
+
+export default MyBookingsPage;

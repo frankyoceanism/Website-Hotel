@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080" role="img" aria-label="AmbaVille">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#050f2c"/><stop offset="1" stop-color="#6b5a4a"/></linearGradient></defs>
+  <rect width="1920" height="1080" fill="url(#g)"/>
+  <g fill="none" stroke="#ffffff" stroke-opacity=".18" stroke-width="2"><path d="M0 842L1920 670"/><path d="M0 950L1920 778"/></g>
+  <text x="50%" y="48%" text-anchor="middle" fill="#fff" font-family="Georgia,serif" font-size="120">AmbaVille</text>
+  <text x="50%" y="48%" dy="137" text-anchor="middle" fill="#fff" fill-opacity=".7" font-family="Arial,sans-serif" font-size="45">Placeholder image - replace with a real photo</text>
+</svg>

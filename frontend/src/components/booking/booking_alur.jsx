@@ -32,17 +32,31 @@ function Booking() {
   const [experiences, setExperiences] = useState([]);
   const [booking, setBooking] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    getExperiences().then(setExperiences);
-    const saved = getCurrentBooking(); // refresh di langkah 5 tidak kehilangan booking
-    if (saved) {
+    let batal = false;
+
+    getExperiences()
+      .then((list) => !batal && setExperiences(list))
+      .catch((e) => !batal && setError(e.message));
+
+    // refresh di langkah 5 tidak kehilangan booking yang masih menunggu bayar
+    getCurrentBooking().then((saved) => {
+      if (batal || !saved) return;
       setBooking(saved);
       setStep(5);
-    }
+    });
+
+    return () => {
+      batal = true;
+    };
   }, []);
 
-  const update = (patch) => setData((d) => ({ ...d, ...patch }));
+  const update = (patch) => {
+    setError("");
+    setData((d) => ({ ...d, ...patch }));
+  };
 
   // Ringkasan dihitung di sini, dipakai langkah 3 dan 4
   const nights = data.checkIn && data.checkOut ? nightsBetween(data.checkIn, data.checkOut) : 0;
@@ -62,11 +76,17 @@ function Booking() {
 
   const handleSearch = async () => {
     setBusy(true);
-    const list = await searchAvailability(data);
-    setRooms(list);
-    update({ roomId: null });
-    setBusy(false);
-    setStep(2);
+    setError("");
+    try {
+      const list = await searchAvailability(data);
+      setRooms(list);
+      update({ roomId: null });
+      setStep(2);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleSelectRoom = (id) => {
@@ -83,18 +103,29 @@ function Booking() {
 
   const handleConfirm = async () => {
     setBusy(true);
-    const created = await createBooking({
-      checkIn: data.checkIn,
-      checkOut: data.checkOut,
-      guests: data.guests,
-      roomId: data.roomId,
-      addonIds: data.addonIds,
-      bank: data.bank,
-      total: summary.total,
-    });
-    setBooking(created);
-    setBusy(false);
-    setStep(5);
+    setError("");
+    try {
+      // total tidak dikirim: server menghitung sendiri dari database
+      const created = await createBooking({
+        checkIn: data.checkIn,
+        checkOut: data.checkOut,
+        guests: data.guests,
+        roomId: data.roomId,
+        addonIds: data.addonIds,
+        bank: data.bank,
+      });
+      setBooking(created);
+      setStep(5);
+    } catch (e) {
+      setError(e.message);
+      // kamar baru saja diambil orang lain: kembali pilih kamar lagi
+      if (e.status === 409) {
+        setRooms([]);
+        setStep(1);
+      }
+    } finally {
+      setBusy(false);
+    }
   };
 
   const restart = () => {
@@ -112,6 +143,12 @@ function Booking() {
     <main className="bk">
       <div className="bk-inner">
         <BookingStepper step={step} onGo={goTo} />
+
+        {error && (
+          <p className="bk-error" role="alert">
+            {error}
+          </p>
+        )}
 
         {step > 1 && step < 5 && (
           <button type="button" className="bk-back" onClick={() => setStep(step - 1)}>

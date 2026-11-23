@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { useAuth } from "../../data/authcontext.jsx";
 import { adminApi } from "../../data/adminservice.js";
-import { ConfirmDialog, Toast } from "./admin_ui.jsx";
+import { ConfirmDialog, Toast, bookingRef } from "./admin_ui.jsx";
 import Dashboard from "./admin_dashboard.jsx";
 import AdminBookings from "./admin_bookings.jsx";
 import AdminRooms from "./admin_rooms.jsx";
@@ -30,9 +30,22 @@ function AdminPanel({ section }) {
     }
   }, []);
 
+  // Muat data pertama kali. setState dipanggil di dalam .then (bukan langsung di efek).
   useEffect(() => {
-    load();
-  }, [load]);
+    let batal = false;
+    adminApi.getData().then((res) => {
+      if (batal) return;
+      if (res.ok) {
+        setData(res.data);
+        setLoadError("");
+      } else {
+        setLoadError(res.message);
+      }
+    });
+    return () => {
+      batal = true;
+    };
+  }, []);
 
   // Pesan hilang sendiri setelah beberapa detik
   useEffect(() => {
@@ -60,14 +73,14 @@ function AdminPanel({ section }) {
     askConfirm(
       b.status === "paid"
         ? {
-            title: `Cancel paid booking BK-${b.id}?`,
+            title: `Cancel paid booking ${bookingRef(b.id)}?`,
             message: `${b.username}’s booking has already been paid. Cancelling it will also remove it from revenue. Cancel anyway?`,
             confirmLabel: "Yes, cancel booking",
             danger: true,
             onConfirm: () => run(() => adminApi.cancelBooking(b.id)),
           }
         : {
-            title: `Cancel BK-${b.id}?`,
+            title: `Cancel ${bookingRef(b.id)}?`,
             message: `${b.username}’s ${b.room} booking will be marked as cancelled.`,
             confirmLabel: "Cancel booking",
             danger: true,
