@@ -44,7 +44,7 @@ function RoomShowcase() {
 
       {/* ACCOMMODATION HEADER */}
       <section className="rooms-intro">
-        <h1>Accommodation at AmbaVille</h1>
+        <h1>Accommodation at Gloriana</h1>
         <p>
           Inspired by the ancient Bodhisat anecdote of Borehuka,
           AmbaPuri Pavilions and Ulla Kame offer a distinctive

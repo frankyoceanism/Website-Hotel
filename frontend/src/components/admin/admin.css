@@ -138,7 +138,7 @@
   background: var(--navy); color: #fff; border-radius: 14px;
   padding: 24px 30px; margin-bottom: 40px;
 }
-.adm-revenue__label { font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--tan); }
+.adm-revenue__label { font-size: 18px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--tan); }
 .adm-revenue__note { margin-top: 6px; font-size: 13px; color: rgba(255, 255, 255, 0.65); }
 .adm-revenue__value { font-family: "Newsreader", Georgia, serif; font-size: 34px; font-weight: 500; white-space: nowrap; }
 

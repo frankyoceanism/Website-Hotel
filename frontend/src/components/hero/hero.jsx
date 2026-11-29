@@ -5,7 +5,7 @@ function Hero() {
     <section id="overview" className="hero-section">
       <div className="hero-content">
         <h1 className="hero-quote">
-          A Majestic Open-Air Theatre
+          A Luxurious In Metropolitan
         </h1>
       </div>
     </section>

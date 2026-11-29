@@ -41,12 +41,12 @@ function Dashboard({ data, me, goTo, askCancel }) {
     <>
       <PageHead
         eyebrow="Operations at a glance"
-        title="Dashboard Overview"
+        title="Dashboard"
         subtitle={`Welcome back, ${me}. Here’s a quick look at today’s operations.`}
       />
 
       <div className="adm-stats">
-        <Stat label="Total Rooms" icon="rooms" value={rooms.length} note={`${roomTypes} types · ${availableRooms} available`} onClick={() => goTo("rooms")} />
+        <Stat label="Total Types" icon="rooms" value={rooms.length} note={`${roomTypes} types · ${availableRooms} available`} onClick={() => goTo("rooms")} />
         <Stat label="Total Users" icon="users" value={users.length} note={`${customers} customers`} onClick={() => goTo("users")} />
         <Stat label="Total Bookings" icon="bookings" value={bookings.length} note={`${paid.length} paid · ${pending} pending`} onClick={() => goTo("bookings")} />
         <Stat label="Total Add-ons" icon="addons" value={addons.length} note={`${availableAddons} available`} onClick={() => goTo("addons")} />
@@ -54,8 +54,7 @@ function Dashboard({ data, me, goTo, askCancel }) {
 
       <div className="adm-revenue">
         <div>
-          <div className="adm-revenue__label">Revenue (Paid)</div>
-          <div className="adm-revenue__note">Paid bookings only. Pending bookings are not counted.</div>
+          <div className="adm-revenue__label">Revenue</div>
         </div>
         <div className="adm-revenue__value">{rupiah(revenue)}</div>
       </div>
