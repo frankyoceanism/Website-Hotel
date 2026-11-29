@@ -83,7 +83,7 @@ function AdminRooms({ data, run, askConfirm }) {
           <table className="adm-table">
             <thead>
               <tr>
-                <th>Room</th><th>Type</th><th>Price / night</th><th>Capacity</th><th>Bookings</th><th>Status</th>
+                <th>ID </th><th>Type</th><th>Price / night</th><th>Capacity</th><th>Bookings</th><th>Status</th>
                 <th className="adm-right">Actions</th>
               </tr>
             </thead>

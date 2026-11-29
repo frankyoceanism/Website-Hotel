@@ -158,10 +158,7 @@ export function BookingsTable({ rows, onCancel }) {
                     </button>
                   </td>
                   <td className="adm-strong">{b.username}</td>
-                  <td>
-                    {b.room}
-                    <span className="adm-muted"> #{b.roomId}</span>
-                  </td>
+                  <td>{b.room}</td>
                   <td>
                     {formatRange(b.checkIn, b.checkOut)}
                     <span className="adm-muted"> · {nights(b.checkIn, b.checkOut)}n</span>
@@ -191,7 +188,7 @@ export function BookingsTable({ rows, onCancel }) {
                         <div><span>Guests</span>{b.guests}</div>
                         <div><span>Payment</span>{b.bank ? `${b.bank} · ${b.vaNumber}` : "—"}</div>
                         <div><span>Add-ons</span>{b.addons.length ? b.addons.join(", ") : "None"}</div>
-                        <div><span>Assigned room</span>{b.room} (room #{b.roomId})</div>
+                        <div><span>Room type</span>{b.room}</div>
                       </div>
                     </td>
                   </tr>

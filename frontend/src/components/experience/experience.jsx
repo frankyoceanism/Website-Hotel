@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import experiences from '../../data/experience'
+import experiences from '../../data/experiences.js'
 import './experience.css'
 
 function Experiences() {

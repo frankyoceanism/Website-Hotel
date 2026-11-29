@@ -343,7 +343,7 @@ function AuthDialog({ onClose, initialView, onSuccess }) {
             <div className="auth__member">
               <h3 className="auth__subheading">OR BECOME A MEMBER</h3>
 
-              <p className="auth__text">Ubah teks</p>
+              <p className="auth__text">Wanna be the part of Gloriana? Join Us!</p>
 
               <button
                 type="button"

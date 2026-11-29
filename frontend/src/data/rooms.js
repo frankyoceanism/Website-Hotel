@@ -40,33 +40,13 @@ const rooms = [
   },
   {
     id: 3,
-    name: "Suite",
-    category: "SUITE",
-    price: 950000,
-    description:
-      "A family-friendly suite with a separate sitting area, ideal for longer stays and small groups.",
-    size: "48 m²",
-    capacity: 4,
-    bedType: "King Bed + Sofa Bed",
-    images: photos("suite"),
-    amenities: [
-      "Air Conditioning",
-      "Private Bathroom",
-      "Complimentary Wi-Fi",
-      "Smart Television",
-      "Private Balcony",
-      "Separate Living Area",
-    ],
-  },
-  {
-    id: 4,
     name: "Premium",
     category: "ROOMS",
-    price: 1600000,
+    price: 950000,
     description:
       "A spacious retreat combining premium comfort, elegant details, and carefully curated room amenities.",
     size: "42 m²",
-    capacity: 2,
+    capacity: 3,
     bedType: "King Bed",
     images: photos("premium"),
     amenities: [
@@ -79,14 +59,14 @@ const rooms = [
     ],
   },
   {
-    id: 5,
+    id: 4,
     name: "Exclusive",
     category: "SUITE",
-    price: 2200000,
+    price: 1750000,
     description:
       "A distinctive suite experience featuring generous living space, sophisticated interiors, and exclusive comforts.",
     size: "55 m²",
-    capacity: 3,
+    capacity: 4,
     bedType: "King Bed",
     images: photos("exclusive"),
     amenities: [
@@ -100,6 +80,26 @@ const rooms = [
     ],
   },
   {
+    id: 5,
+    name: "Suite",
+    category: "SUITE",
+    price: 2500000,
+    description:
+      "A family-friendly suite with a separate sitting area, ideal for longer stays and small groups.",
+    size: "48 m²",
+    capacity: 5,
+    bedType: "King Bed + Sofa Bed",
+    images: photos("suite"),
+    amenities: [
+      "Air Conditioning",
+      "Private Bathroom",
+      "Complimentary Wi-Fi",
+      "Smart Television",
+      "Private Balcony",
+      "Separate Living Area",
+    ],
+  },
+  {
     id: 6,
     name: "Presidential",
     category: "SUITE",
@@ -107,7 +107,7 @@ const rooms = [
     description:
       "Our most distinguished accommodation, offering exceptional space, privacy, and an elevated residential experience.",
     size: "85 m²",
-    capacity: 4,
+    capacity: 6,
     bedType: "King Bed",
     images: photos("presidential"),
     amenities: [

@@ -77,7 +77,7 @@ function Navbar({ solid = false, variant = 'default' }) {
 
   return (
     <nav className={`navbar-container ${barClass}`}>
-      <div className="navbar-brand">AmbaVille</div>
+      <div className="navbar-brand">Gloriana</div>
 
       {isAdminBar && (
         <div className="admin-tabs" role="navigation" aria-label="Admin">

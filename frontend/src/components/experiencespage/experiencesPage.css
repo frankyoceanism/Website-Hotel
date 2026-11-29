@@ -1,0 +1,73 @@
+.xp {
+  --serif: Georgia, 'Times New Roman', serif;
+  --ink: #4a4540;
+  --heading: #5b544c;
+  --muted: #847c73;
+  --accent: #b08b5a;
+  --bg: #fdfbf8;
+
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 130px 24px 90px;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.xp__intro { text-align: center; margin-bottom: 90px; }
+.xp__intro h1 { font-family: var(--serif); font-weight: 400; font-size: 2.6rem; color: var(--heading); margin: 0 0 20px; }
+.xp__intro p { color: var(--muted); line-height: 1.8; max-width: 620px; margin: 0 auto; }
+
+.xp__list { display: grid; gap: 110px; }
+.xp__item { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; align-items: center; }
+.xp__item:nth-child(even) img { order: 2; }
+.xp__item img { width: 100%; aspect-ratio: 5 / 4; object-fit: cover; background: #ece7e1; }
+
+.xp__text h2 { font-family: var(--serif); font-weight: 400; font-size: 1.9rem; color: var(--heading); margin: 0 0 18px; }
+.xp__text p { line-height: 1.8; color: var(--muted); margin: 0 0 16px; }
+.xp__text p:last-of-type { margin-bottom: 28px; }
+
+.xp__learn {
+  border: 1px solid var(--accent);
+  background: none;
+  color: var(--accent);
+  padding: 11px 24px;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.xp__learn:hover { background: var(--accent); color: #fff; }
+
+.xp__cta {
+  margin-top: 120px;
+  padding: 36px 0;
+  border-top: 1px solid var(--accent);
+  border-bottom: 1px solid var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.xp__cta h2 { font-family: var(--serif); font-weight: 400; font-size: 1.7rem; color: var(--heading); margin-left: 100px; }
+.xp__reserve {
+  border: 1px solid var(--accent);
+  background: none;
+  color: var(--accent);
+  padding: 12px 30px;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s, color 0.2s;
+  margin-right: 100px;
+}
+.xp__reserve:hover { background: var(--accent); color: #fff; }
+
+@media (max-width: 760px) {
+  .xp__item { grid-template-columns: 1fr; gap: 28px; }
+  .xp__item:nth-child(even) img { order: 0; }
+  .xp__list { gap: 70px; }
+  .xp__cta { flex-direction: column; align-items: flex-start; }
+}

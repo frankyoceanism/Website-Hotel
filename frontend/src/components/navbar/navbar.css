@@ -1,4 +1,3 @@
-
 .navbar-container {
   position: fixed;
   top: 0;
@@ -29,9 +28,10 @@
 }
 
 .navbar-brand {
-  font-size: 24px;
-  font-weight: 700;
-  color: inherit;
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
 }
 
 .nav-actions {
@@ -192,13 +192,6 @@
   color: #fff;
   box-shadow: none;
   font-family: "Jost", "Segoe UI", sans-serif;
-}
-
-.navbar-admin .navbar-brand {
-  font-size: 22px;
-  font-weight: 500;
-  letter-spacing: 0.32em;
-  text-transform: uppercase;
 }
 
 .navbar-admin .nav-actions {

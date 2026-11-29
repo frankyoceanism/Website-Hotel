@@ -6,7 +6,7 @@
 // =====================================================================
 import { request } from "../api.js";
 import rooms, { defaultRoomLook } from "./rooms.js";
-import experiences, { defaultExperienceLook } from "./experience.js";
+import experiences, { defaultExperienceLook } from "./experiences.js";
 
 const STORAGE_KEY = "ambaville_current_booking"; // hanya menyimpan ref booking
 const json = (body) => JSON.stringify(body);
