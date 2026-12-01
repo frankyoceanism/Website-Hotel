@@ -3,7 +3,7 @@
 // selalu data dari database lewat /api/room-types dan /api/rooms/availability.
 // Nama (name) HARUS sama dengan kolom tipe_kamar di tabel rooms.
 
-const photos = (slug) => [1, 2, 3].map((n) => `/images/rooms/${slug}-${n}.svg`);
+const photos = (slug) => [`/images/rooms/${slug}.jpg`];
 
 const rooms = [
   {
@@ -16,7 +16,7 @@ const rooms = [
     size: "28 m²",
     capacity: 2,
     bedType: "Queen Bed",
-    images: standard.jpg("standard"),
+    images: photos("standard"),
     amenities: ["Air Conditioning", "Private Bathroom", "Complimentary Wi-Fi", "Smart Television"],
   },
   {
@@ -29,7 +29,7 @@ const rooms = [
     size: "35 m²",
     capacity: 2,
     bedType: "King Bed",
-    images: deluxe.jpg("deluxe"),
+    images: photos("deluxe"),
     amenities: [
       "Air Conditioning",
       "Private Bathroom",
@@ -48,7 +48,7 @@ const rooms = [
     size: "42 m²",
     capacity: 3,
     bedType: "King Bed",
-    images: premium.jpg("premium"),
+    images: photos("premium"),
     amenities: [
       "Air Conditioning",
       "Private Bathroom",
@@ -68,7 +68,7 @@ const rooms = [
     size: "55 m²",
     capacity: 4,
     bedType: "King Bed",
-    images: exclusive.jpg("exclusive"),
+    images: photos("exclusive"),
     amenities: [
       "Air Conditioning",
       "Private Bathroom",
@@ -89,7 +89,7 @@ const rooms = [
     size: "48 m²",
     capacity: 5,
     bedType: "King Bed + Sofa Bed",
-    images: suite.jpg("suite"),
+    images: photos("suite"),
     amenities: [
       "Air Conditioning",
       "Private Bathroom",
@@ -109,7 +109,7 @@ const rooms = [
     size: "85 m²",
     capacity: 6,
     bedType: "King Bed",
-    images: presidential.jpg("presidential"),
+    images: photos("presidential"),
     amenities: [
       "Air Conditioning",
       "Private Bathroom",

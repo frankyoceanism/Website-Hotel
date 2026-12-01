@@ -42,7 +42,7 @@
 .acc__card {
   position: relative;
   flex: 0 0 calc((100% - (var(--visible) - 1) * var(--gap)) / var(--visible));
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 16 / 10;
   overflow: hidden;
   border-radius: var(--radius);
   background: #d9d3cb; /* tampil saat foto belum ada */
