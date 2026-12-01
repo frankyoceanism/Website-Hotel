@@ -101,7 +101,7 @@
 
 .room-card-image {
   width: 100%;
-  aspect-ratio: 0.87;
+  aspect-ratio: 16 / 10;
   overflow: hidden;
   background: #eee8e2;
 }
@@ -260,7 +260,7 @@
   }
 
   .room-card-image {
-    aspect-ratio: 0.95;
+    aspect-ratio: 16 / 10;
   }
 
   .room-card-content {

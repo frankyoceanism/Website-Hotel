@@ -9,7 +9,7 @@ export default function TestMap() {
             style={{ height: '400px', width: '100%' }}
         >
             <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-            <Marker position={[-7,25, 112.75]}>
+            <Marker position={[-7.25, 112.75]}>
                 <Popup>
                 Our Lovely Gloriana
                 </Popup>
