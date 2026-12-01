@@ -16,7 +16,7 @@ const rooms = [
     size: "28 m²",
     capacity: 2,
     bedType: "Queen Bed",
-    images: photos("standard"),
+    images: standard.jpg("standard"),
     amenities: ["Air Conditioning", "Private Bathroom", "Complimentary Wi-Fi", "Smart Television"],
   },
   {
@@ -29,7 +29,7 @@ const rooms = [
     size: "35 m²",
     capacity: 2,
     bedType: "King Bed",
-    images: photos("deluxe"),
+    images: deluxe.jpg("deluxe"),
     amenities: [
       "Air Conditioning",
       "Private Bathroom",
@@ -48,7 +48,7 @@ const rooms = [
     size: "42 m²",
     capacity: 3,
     bedType: "King Bed",
-    images: photos("premium"),
+    images: premium.jpg("premium"),
     amenities: [
       "Air Conditioning",
       "Private Bathroom",
@@ -68,7 +68,7 @@ const rooms = [
     size: "55 m²",
     capacity: 4,
     bedType: "King Bed",
-    images: photos("exclusive"),
+    images: exclusive.jpg("exclusive"),
     amenities: [
       "Air Conditioning",
       "Private Bathroom",
@@ -89,7 +89,7 @@ const rooms = [
     size: "48 m²",
     capacity: 5,
     bedType: "King Bed + Sofa Bed",
-    images: photos("suite"),
+    images: suite.jpg("suite"),
     amenities: [
       "Air Conditioning",
       "Private Bathroom",
@@ -109,7 +109,7 @@ const rooms = [
     size: "85 m²",
     capacity: 6,
     bedType: "King Bed",
-    images: photos("presidential"),
+    images: presidential.jpg("presidential"),
     amenities: [
       "Air Conditioning",
       "Private Bathroom",
