@@ -118,6 +118,11 @@ export function Toast({ toast }) {
   );
 }
 
+export function formatDate(ms) {
+  if (!ms) return "—";
+  return new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
 // Klik ID booking untuk membuka rincian (tamu, pembayaran, add-on, kamar yang terpilih otomatis)
 export function BookingsTable({ rows, onCancel }) {
   const [openId, setOpenId] = useState(null);
@@ -188,7 +193,7 @@ export function BookingsTable({ rows, onCancel }) {
                         <div><span>Guests</span>{b.guests}</div>
                         <div><span>Payment</span>{b.bank ? `${b.bank} · ${b.vaNumber}` : "—"}</div>
                         <div><span>Add-ons</span>{b.addons.length ? b.addons.join(", ") : "None"}</div>
-                        <div><span>Room type</span>{b.room}</div>
+                        <div><span>Created At</span>{formatDate(b.createdAt)}</div>
                       </div>
                     </td>
                   </tr>

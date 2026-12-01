@@ -4,6 +4,7 @@ import About from '../components/about/about.jsx';
 import Accommodations from '../components/accomodations/accomo.jsx';
 import Experience from '../components/experience/experience.jsx';
 import Maps from '../components/maps/maps.jsx';
+import FAQ from '../components/faq/faq.jsx'
 
 function Overview() {
   return (
@@ -14,6 +15,7 @@ function Overview() {
       <Accommodations />
       <Experience />
       <Maps/>
+      <FAQ/>
     </>
   );
 }
