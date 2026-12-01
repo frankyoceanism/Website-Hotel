@@ -880,27 +880,34 @@ def ms_utc(waktu):
 
 
 def data_booking(b):
-    addon = ambil_semua("SELECT id_addon FROM booking_addons "
-                        "WHERE id_booking = %s ORDER BY id_addon",
-                        (b["id_booking"],))
+    # nama + harga addon (bukan cuma ID) supaya nota tetap lengkap
+    # walau addon-nya nanti dihapus/dinonaktifkan admin
+    addon = ambil_semua(
+        "SELECT a.id_addon, a.nama_addon, a.harga FROM booking_addons ba "
+        "JOIN addons a ON a.id_addon = ba.id_addon "
+        "WHERE ba.id_booking = %s ORDER BY a.id_addon",
+        (b["id_booking"],))
     status = b["status"].lower()
 
     return {
         "ref": buat_ref(b["id_booking"]),
         "status": STATUS_API.get(status, status),
         "roomId": b["tipe_kamar"],
+        "roomPricePerNight": int(b["harga_per_malam"]),
         "checkIn": str(b["tanggal_checkin"]),
         "checkOut": str(b["tanggal_checkout"]),
         "guests": b["jumlah_tamu"],
-        "addonIds": [a["id_addon"] for a in addon],
+        "addons": [{"id": a["id_addon"], "title": a["nama_addon"],
+                    "price": int(a["harga"])} for a in addon],
         "bank": b["bank"],
         "vaNumber": b["va_number"],
         "total": int(b["total_harga"]),
         "expiresAt": ms_utc(b["expires_at"]),
+        "createdAt": ms_utc(b["created_at"]),
     }
 
 
-SQL_BOOKING = ("SELECT b.*, r.tipe_kamar FROM bookings b "
+SQL_BOOKING = ("SELECT b.*, r.tipe_kamar, r.harga_per_malam FROM bookings b "
                "JOIN rooms r ON r.id_room = b.id_room ")
 
 
@@ -1124,6 +1131,7 @@ def api_admin_data():
             "bank": b["bank"],
             "vaNumber": b["va_number"],
             "expiresAt": ms_utc(b["expires_at"]),
+            "createdAt": ms_utc(b["created_at"]),
             "addons": nama_addon.get(b["id_booking"], []),
         } for b in bookings],
     })

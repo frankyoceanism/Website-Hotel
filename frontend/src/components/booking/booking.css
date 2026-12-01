@@ -338,3 +338,68 @@
 .mb-badge--paid { background: #eaf5ec; border-color: #a9d3b0; color: #1f5a2c; }
 .mb-badge--cancelled { background: #f2f2f2; color: var(--muted); }
 @media (max-width: 600px) { .mb-grid { grid-template-columns: 1fr; } }
+
+.mb-badge--cancelled { background: #f2f2f2; color: var(--muted); }
+.mb-grid__full { grid-column: 1 / -1; }
+.mb-receipt-btn { margin-bottom: 18px; }
+@media (max-width: 600px) { .mb-grid { grid-template-columns: 1fr; } }
+
+/* ---------- Modal "View Receipt" ---------- */
+.bk-receipt-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(25, 21, 18, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 25px;
+  overflow-y: auto;
+}
+.bk-receipt-modal {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 40px 36px;
+  background: #fff;
+  animation: bk-fade-up 0.3s ease both;
+}
+.bk-receipt-close {
+  position: absolute;
+  top: 12px;
+  right: 15px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: none;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--muted);
+  transition: color 0.25s ease;
+}
+.bk-receipt-close:hover { color: var(--navy); }
+.bk-receipt-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.bk-receipt-head strong { display: block; margin-top: 4px; font-family: var(--serif); font-size: 20px; color: var(--navy); }
+@media (max-width: 600px) { .bk-receipt-modal { padding: 30px 22px; } }
+
+.bk-receipt-guest { margin-bottom: 18px; }
+.bk-receipt-guest small { display: block; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.bk-receipt-guest span { font-size: 15px; }
+.bk-receipt-payment {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.bk-receipt-payment small { display: block; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.bk-receipt-payment span { display: block; font-size: 14px; color: var(--navy); }
+.bk-receipt-va { color: var(--muted); font-variant-numeric: tabular-nums; margin-top: 2px; }
+@media (max-width: 600px) { .bk-receipt-modal { padding: 30px 22px; } }

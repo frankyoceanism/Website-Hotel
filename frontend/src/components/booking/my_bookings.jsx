@@ -8,7 +8,10 @@ import {
   formatCountdown,
   formatDateParts,
   nightsBetween,
+  withRoomLook,
+  roomLabel,
 } from "../../data/bookingservice.js";
+import BookingReceiptModal from "./booking_receipt.jsx";
 import "./booking.css";
 
 const STATUS_LABEL = { pending: "Waiting payment", paid: "Paid", cancelled: "Cancelled" };
@@ -24,12 +27,14 @@ function useNow() {
 }
 
 function BookingCard({ b, now, busy, onPay, onCancel }) {
+  const [showReceipt, setShowReceipt] = useState(false);
   const left = b.expiresAt ? Math.max(0, b.expiresAt - now) : null;
   const expired = b.status === "pending" && left !== null && left <= 0;
   const status = expired ? "cancelled" : b.status;
   const ci = formatDateParts(b.checkIn);
   const co = formatDateParts(b.checkOut);
   const nights = nightsBetween(b.checkIn, b.checkOut);
+  const room = withRoomLook({ name: b.roomId });
 
   return (
     <article className="bk-card mb-card">
@@ -46,7 +51,7 @@ function BookingCard({ b, now, busy, onPay, onCancel }) {
       <div className="mb-grid">
         <div>
           <small>Room</small>
-          <span>{b.roomId}</span>
+          <span>{roomLabel(room)}</span>
         </div>
         <div>
           <small>Stay</small>
@@ -62,7 +67,21 @@ function BookingCard({ b, now, busy, onPay, onCancel }) {
           <small>Total</small>
           <span>{formatNum(b.total)} IDR</span>
         </div>
+        {b.addons.length > 0 && (
+          <div className="mb-grid__full">
+            <small>Experiences</small>
+            <span>{b.addons.map((a) => a.title).join(", ")}</span>
+          </div>
+        )}
       </div>
+
+      <button
+        type="button"
+        className="bk-btn bk-btn--outline mb-receipt-btn"
+        onClick={() => setShowReceipt(true)}
+      >
+        View receipt
+      </button>
 
       {status === "pending" && (
         <div className="bk-vabox">
@@ -83,6 +102,10 @@ function BookingCard({ b, now, busy, onPay, onCancel }) {
 
       {status === "paid" && (
         <p className="bk-note">Thank you. Your booking is confirmed. To change or cancel it, please contact the hotel.</p>
+      )}
+
+      {showReceipt && (
+        <BookingReceiptModal booking={{ ...b, status }} onClose={() => setShowReceipt(false)} />
       )}
     </article>
   );

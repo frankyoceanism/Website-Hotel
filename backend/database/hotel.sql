@@ -62,6 +62,7 @@ CREATE TABLE `bookings` (
   `bank` varchar(20) DEFAULT NULL,
   `va_number` varchar(25) DEFAULT NULL,
   `expires_at` datetime DEFAULT NULL
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --

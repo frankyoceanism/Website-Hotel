@@ -1,0 +1,304 @@
+
+.gh {
+  background: #1c1c1c;
+  color: #fff;
+  padding: 5rem 5%;
+}
+
+.gh__inner {
+  max-width: 1420px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 0.85fr 1.35fr;
+  align-items: stretch;
+  gap: 4rem;
+}
+
+/* INFORMATION */
+
+.gh__info {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 1rem 0;
+}
+
+.gh__eyebrow {
+  color: #dbc3b0;
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+}
+
+.gh__title {
+  margin: 0 0 2.5rem;
+  font-size: 2.4rem;
+  font-weight: 300;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.gh__hotel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.gh__hotel h3 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 500;
+}
+
+.gh__address {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.8;
+  color: #dedede;
+}
+
+.gh__phone {
+  width: fit-content;
+  color: #fff;
+  font-size: 0.95rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 0.3s ease;
+}
+
+.gh__phone:hover {
+  color: #dbc3b0;
+}
+
+/* ACCORDION */
+
+.gh__accordion {
+  margin-top: 2.5rem;
+  border-top: 1px solid rgba(219, 195, 176, 0.5);
+  border-bottom: 1px solid rgba(219, 195, 176, 0.5);
+}
+
+.gh__accordion-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.5rem 0;
+  background: none;
+  border: none;
+  color: #fff;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+}
+
+.gh__accordion-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #dbc3b0;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.gh__accordion-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.gh__accordion-label {
+  flex: 1;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.gh__chevron {
+  width: 22px;
+  height: 22px;
+  transition: transform 0.3s ease;
+}
+
+.gh__accordion-trigger.is-open .gh__chevron {
+  transform: rotate(180deg);
+}
+
+/* ACCORDION CONTENT */
+
+.gh__accordion-content {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.4s ease;
+}
+
+.gh__accordion-content.is-open {
+  grid-template-rows: 1fr;
+}
+
+.gh__accordion-inner {
+  overflow: hidden;
+}
+
+.gh__airport-details {
+  padding: 0 0 1.5rem 2.5rem;
+}
+
+.gh__airport-details h4 {
+  margin: 0 0 1.3rem;
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.6;
+  color: #fff;
+}
+
+.gh__airport-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 0.9rem;
+}
+
+.gh__airport-meta span {
+  color: #bdbdbd;
+}
+
+.gh__airport-meta strong {
+  color: #dbc3b0;
+  font-weight: 500;
+  text-align: right;
+}
+
+.gh__airport-description {
+  margin: 1.2rem 0 0;
+  font-size: 0.9rem;
+  line-height: 1.8;
+  color: #c7c7c7;
+}
+
+.gh__accordion-icon {
+  color: #dbc3b0;
+  flex-shrink: 0;
+}
+
+.gh__chevron {
+  color: #fff;
+  transition: transform 0.3s ease;
+}
+
+.gh__chevron.is-open {
+  transform: rotate(180deg);
+}
+
+/* MAP */
+
+.gh__map {
+  min-height: 520px;
+  overflow: hidden;
+}
+
+.gh__map .leaflet-container {
+  height: 100%;
+  width: 100%;
+  background: #1c1c1c;
+}
+
+.gh__map .leaflet-control-attribution {
+  font-size: 10px;
+}
+
+/* CUSTOM MARKER */
+
+.gh__marker-wrapper {
+  background: transparent;
+  border: none;
+}
+
+.gh__marker {
+  width: 42px;
+  height: 42px;
+  background: #1c1c1c;
+  border: 1px solid #dbc3b0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #dbc3b0;
+  font-size: 24px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+  position: relative;
+}
+
+.gh__marker::after {
+  content: '';
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-top: 8px solid #dbc3b0;
+}
+
+.gh__marker span {
+  transform: translateY(-1px);
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 1000px) {
+  .gh__inner {
+    grid-template-columns: 1fr 1.1fr;
+    gap: 2.5rem;
+  }
+
+  .gh__title {
+    font-size: 2rem;
+  }
+
+  .gh__map {
+    min-height: 450px;
+  }
+}
+
+@media (max-width: 900px) {
+  .gh {
+    padding: 3.5rem 5%;
+  }
+
+  .gh__inner {
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+  }
+
+  .gh__info {
+    padding: 0;
+  }
+
+  .gh__map {
+    min-height: 380px;
+  }
+}
+
+@media (max-width: 480px) {
+  .gh__title {
+    font-size: 1.8rem;
+    margin-bottom: 2rem;
+  }
+
+  .gh__map {
+    min-height: 320px;
+  }
+
+  .gh__airport-details {
+    padding-left: 0;
+  }
+
+  .gh__accordion-trigger {
+    padding: 1.2rem 0;
+  }
+}

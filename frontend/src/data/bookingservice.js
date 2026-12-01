@@ -43,6 +43,12 @@ export const parseISO = (iso) => {
 export const nightsBetween = (checkIn, checkOut) =>
   Math.round((parseISO(checkOut) - parseISO(checkIn)) / 86400000);
 
+export const formatDateTime = (ms) => {
+  if (!ms) return "";
+  const d = new Date(ms);
+  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+};
+
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
