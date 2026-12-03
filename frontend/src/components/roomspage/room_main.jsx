@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { useAuth } from "../../data/authcontext.jsx";
 import staticRooms from "../../data/rooms";
 import { getRoomTypes } from "../../data/bookingservice.js";
@@ -7,10 +7,22 @@ import RoomDetailsModal from "./room_detail";
 import "./room_main.css";
 
 function RoomShowcase() {
-  const [selectedRoom, setSelectedRoom] = useState(null);
   const [live, setLive] = useState({}); // harga & kapasitas terbaru dari database
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user, loading, openAuth } = useAuth();
+
+  const rooms = useMemo(
+    () => staticRooms.map((r) => ({ ...r, ...(live[r.name] || {}) })),
+    [live]
+  );
+
+  // Buka detail kamar otomatis saat dilewat dari footer (?room=<nama>)
+  const roomName = searchParams.get("room")
+  const paramRoom = useMemo(
+    () => (roomName ? rooms.find((r) => r.name === roomName) || null : null),
+    [roomName, rooms]
+  );
 
   useEffect(() => {
     let batal = false;
@@ -21,11 +33,6 @@ function RoomShowcase() {
       batal = true;
     };
   }, []);
-
-  const rooms = useMemo(
-    () => staticRooms.map((r) => ({ ...r, ...(live[r.name] || {}) })),
-    [live]
-  );
 
   const handleReserve = () => {
     if (loading) return; // status login masih dicek
@@ -46,10 +53,10 @@ function RoomShowcase() {
       <section className="rooms-intro">
         <h1>Accommodation at Gloriana</h1>
         <p>
-          Inspired by the ancient Bodhisat anecdote of Borehuka,
-          AmbaPuri Pavilions and Ulla Kame offer a distinctive
-          accommodation experience surrounded by comfort,
-          tranquility, and thoughtful hospitality.
+          Each room is arranged with comfort and care. From spacious
+          pavilions to intimate suites, every stay at Gloriana is designed
+          for rest, privacy, and thoughtful hospitality in the heart of
+          Surabaya.
         </p>
       </section>
 
@@ -98,7 +105,7 @@ function RoomShowcase() {
                 <p>{room.description}</p>
                 <button
                   className="room-details-button"
-                  onClick={() => setSelectedRoom(room)}>
+                  onClick={() => navigate(`/rooms?room=${encodeURIComponent(room.name)}`)}>
                   Lihat Selengkapnya
                 </button>
               </div>
@@ -127,10 +134,10 @@ function RoomShowcase() {
 
 
       {/* ROOM DETAILS MODAL */}
-      {selectedRoom && (
+      {paramRoom && (
         <RoomDetailsModal
-          room={selectedRoom}
-          onClose={() => setSelectedRoom(null)}
+          room={paramRoom}
+          onClose={() => navigate("/rooms")}
         />
       )}
 

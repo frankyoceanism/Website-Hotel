@@ -1,14 +1,20 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useMemo } from 'react'
+import { useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '../../data/authcontext.jsx'
 import ExperienceDetailModal from './experience_detail.jsx'
 import experiences from '../../data/experiences.js'
 import './experiencesPage.css'
 
 export default function ExperiencesPage() {
-  const [detailId, setDetailId] = useState(null)
-  const detail = experiences.find((e) => e.id === detailId) || null
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+
+  // Buka detail experience otomatis saat dilewat dari footer (?experience=<title>)
+  const experienceTitle = searchParams.get("experience")
+  const detail = useMemo(
+    () => (experienceTitle ? experiences.find((e) => e.title === experienceTitle) || null : null),
+    [experienceTitle]
+  )
   const { user, loading, openAuth } = useAuth()
 
   // sama seperti tombol Reserve di halaman Rooms
@@ -39,7 +45,13 @@ export default function ExperiencesPage() {
               <div className="xp__text">
                 <h2>{e.title}</h2>
                 <p>{e.description}</p>
-                <button type="button" className="xp__learn" onClick={() => setDetailId(e.id)}>
+                <button
+                  type="button"
+                  className="xp__learn"
+                  onClick={() =>
+                    navigate(`/experiences?experience=${encodeURIComponent(e.title)}`)
+                  }
+                >
                   Learn More
                 </button>
               </div>
@@ -55,7 +67,12 @@ export default function ExperiencesPage() {
         </div>
       </main>
 
-      {detail && <ExperienceDetailModal experience={detail} onClose={() => setDetailId(null)} />}
+      {detail && (
+        <ExperienceDetailModal
+          experience={detail}
+          onClose={() => navigate("/experiences")}
+        />
+      )}
     </>
   )
 }
