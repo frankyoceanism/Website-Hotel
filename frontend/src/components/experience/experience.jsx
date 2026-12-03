@@ -9,7 +9,7 @@ function Experiences() {
 
   return (
     <section className="exp">
-      <h2 className="exp__heading">More Ways to Enjoy Your Stay</h2>
+      <h2 className="exp__heading">More Ways to EnJoy Your Stay</h2>
 
       <div className="exp__tabs" role="tablist">
         {experiences.map((e) => (

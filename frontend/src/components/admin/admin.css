@@ -1,6 +1,8 @@
-@import url("https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&family=Newsreader:wght@400;500&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&family=Lora:wght@400;500;600&display=swap");
 
 .adm {
+  --serif: "Lora", Georgia, serif;
+  --sans: "Jost", "Segoe UI", sans-serif;
   --navy: #050d2b;
   --navy-soft: #1b2347;
   --cream: #f8f6ee;
@@ -13,7 +15,7 @@
   min-height: 100vh;
   background: var(--cream);
   color: var(--ink);
-  font-family: "Jost", "Segoe UI", sans-serif;
+  font-family: var(--sans);
 }
 .adm *, .adm *::before, .adm *::after { box-sizing: border-box; }
 .adm button { font-family: inherit; cursor: pointer; }
@@ -23,7 +25,7 @@
 
 .adm-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 36px; }
 .adm-eyebrow { margin: 0 0 14px; font-size: 11px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold); }
-.adm-title { margin: 0; font-family: "Newsreader", Georgia, serif; font-weight: 500; font-size: 44px; line-height: 1.1; color: var(--ink); }
+.adm-title { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 44px; line-height: 1.1; color: var(--ink); }
 .adm-sub { margin: 18px 0 0; font-size: 15px; color: var(--muted); }
 
 .adm-state { text-align: center; color: var(--muted); padding: 80px 0; }
@@ -48,7 +50,7 @@
 /* ---------- cards & tables ---------- */
 .adm-card { background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 2px 10px rgba(139, 106, 74, 0.06); overflow: hidden; }
 .adm-card__head { display: flex; justify-content: space-between; align-items: center; padding: 28px 30px 22px; }
-.adm-card__title { margin: 0; font-family: "Newsreader", Georgia, serif; font-weight: 500; font-size: 26px; }
+.adm-card__title { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 26px; }
 .adm-card__sub { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
 
 .adm-table-wrap { overflow-x: auto; }
@@ -107,7 +109,7 @@
 
 .adm-overlay { position: fixed; inset: 0; z-index: 100; background: rgba(5, 13, 43, 0.45); display: grid; place-items: center; padding: 20px; }
 .adm-modal { width: 100%; max-width: 440px; background: #fff; border-radius: 16px; padding: 30px; box-shadow: 0 24px 60px rgba(5, 13, 43, 0.3); }
-.adm-modal__title { margin: 0 0 14px; font-family: "Newsreader", Georgia, serif; font-weight: 500; font-size: 26px; }
+.adm-modal__title { margin: 0 0 14px; font-family: var(--serif); font-weight: 500; font-size: 26px; }
 .adm-modal__text { margin: 0 0 24px; font-size: 15px; line-height: 1.55; color: var(--muted); }
 .adm-modal__actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 8px; }
 .adm-form { display: flex; flex-direction: column; gap: 16px; }
@@ -140,7 +142,7 @@
 }
 .adm-revenue__label { font-size: 18px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--tan); }
 .adm-revenue__note { margin-top: 6px; font-size: 13px; color: rgba(255, 255, 255, 0.65); }
-.adm-revenue__value { font-family: "Newsreader", Georgia, serif; font-size: 34px; font-weight: 500; white-space: nowrap; }
+.adm-revenue__value { font-family: var(--serif); font-size: 34px; font-weight: 500; white-space: nowrap; }
 
 .adm-expand { display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; font-size: 14px; font-weight: 600; color: var(--ink); }
 .adm-expand svg { transition: transform 0.15s; color: var(--muted); }

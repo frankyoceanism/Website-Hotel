@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { useAuth } from "../data/authcontext.jsx";
 import Navbar from "../components/navbar/navbar.jsx";
 import Booking from "../components/booking/booking_alur.jsx";
+import Footer from '../components/footer/footer.jsx'
 
 function Bookings() {
   const { user, loading } = useAuth();
@@ -25,6 +26,7 @@ function Bookings() {
     <>
       <Navbar solid />
       <Booking />
+      <Footer/>
     </>
   );
 }
