@@ -53,6 +53,58 @@
   color: #a98b73;
 }
 
+/* Guest Reviews link - outlined pill style */
+.nav-reviews-link {
+  position: relative;
+  padding: 8px 20px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-weight: 500;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.nav-reviews-link:hover {
+  background-color: currentColor;
+  color: white;
+  border-color: currentColor;
+}
+
+.nav-reviews-link.is-active,
+.nav-reviews-link[aria-current="page"] {
+  background-color: currentColor;
+  color: white;
+  border-color: currentColor;
+}
+
+.navbar-transparent .nav-reviews-link {
+  color: white;
+  border-color: white;
+}
+
+.navbar-transparent .nav-reviews-link:hover {
+  background-color: white;
+  color: #333;
+}
+
+.navbar-solid .nav-reviews-link {
+  color: #a98b73;
+  border-color: #a98b73;
+}
+
+.navbar-solid .nav-reviews-link:hover {
+  background-color: #a98b73;
+  color: white;
+}
+
+.navbar-solid .nav-reviews-link.is-active,
+.navbar-solid .nav-reviews-link[aria-current="page"] {
+  background-color: #a98b73;
+  color: white;
+}
+
 .btn-text {
   padding: 10px 28px;
   border: 1px solid currentColor;

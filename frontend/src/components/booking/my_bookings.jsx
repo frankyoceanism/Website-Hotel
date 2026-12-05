@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
+import { api } from "../../api.js";
 import {
   listBookings,
   payBooking,
   cancelBooking,
+  getEligibleBookings,
   formatNum,
   formatCountdown,
   formatDateParts,
@@ -12,7 +14,9 @@ import {
   roomLabel,
 } from "../../data/bookingservice.js";
 import BookingReceiptModal from "./booking_receipt.jsx";
+import ReviewForm from "../../components/guest-reviews/ReviewForm.jsx";
 import "./booking.css";
+import "../../components/guest-reviews/GuestReviews.css";
 
 const STATUS_LABEL = { pending: "Waiting payment", paid: "Paid", cancelled: "Cancelled" };
 
@@ -26,7 +30,7 @@ function useNow() {
   return now;
 }
 
-function BookingCard({ b, now, busy, onPay, onCancel }) {
+function BookingCard({ b, now, busy, onPay, onCancel, reviewStatus, onWriteReview, onEditReview, onDeleteReview }) {
   const [showReceipt, setShowReceipt] = useState(false);
   const left = b.expiresAt ? Math.max(0, b.expiresAt - now) : null;
   const expired = b.status === "pending" && left !== null && left <= 0;
@@ -35,6 +39,9 @@ function BookingCard({ b, now, busy, onPay, onCancel }) {
   const co = formatDateParts(b.checkOut);
   const nights = nightsBetween(b.checkIn, b.checkOut);
   const room = withRoomLook({ name: b.roomId });
+
+  const isCompletedPaid = status === "paid";
+  const canReview = isCompletedPaid && (reviewStatus === "eligible" || reviewStatus === "reviewed");
 
   return (
     <article className="bk-card mb-card">
@@ -104,6 +111,33 @@ function BookingCard({ b, now, busy, onPay, onCancel }) {
         <p className="bk-note">Thank you. Your booking is confirmed. To change or cancel it, please contact the hotel.</p>
       )}
 
+      {canReview && (
+        <div className="mb-review-section">
+          {reviewStatus === "reviewed" ? (
+            <div className="mb-review-status mb-review-status--reviewed">
+              <span className="mb-review-icon">✓</span>
+              <span>Sudah Direview</span>
+              <div className="mb-review-actions">
+                <button type="button" className="bk-btn bk-btn--outline mb-review-btn" onClick={() => onEditReview(b.ref)}>
+                  Edit Review
+                </button>
+                <button type="button" className="bk-btn bk-btn--outline mb-review-btn mb-review-btn--danger" onClick={() => onDeleteReview(b.ref)}>
+                  Delete Review
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="mb-review-status mb-review-status--eligible">
+              <span className="mb-review-icon">✎</span>
+              <span>Belum Direview</span>
+              <button type="button" className="bk-btn bk-btn--primary mb-review-btn" onClick={() => onWriteReview(b.ref)}>
+                Write Review
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
       {showReceipt && (
         <BookingReceiptModal booking={{ ...b, status }} onClose={() => setShowReceipt(false)} />
       )}
@@ -113,16 +147,36 @@ function BookingCard({ b, now, busy, onPay, onCancel }) {
 
 function MyBookings() {
   const [bookings, setBookings] = useState(null);
+  const [eligibleBookings, setEligibleBookings] = useState({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [reviewModal, setReviewModal] = useState({ isOpen: false, bookingRef: null, isEditing: false, initialData: null });
   const now = useNow();
 
-  const load = useCallback(async () => {
+  const loadBookings = useCallback(async () => {
     try {
-      setBookings(await listBookings());
+      const list = await listBookings();
+      setBookings(list);
       setError("");
     } catch (e) {
       setError(e.message);
+    }
+  }, []);
+
+  const loadEligibleBookings = useCallback(async () => {
+    try {
+      const list = await getEligibleBookings();
+      const map = {};
+      list.forEach((item) => {
+        map[item.ref] = {
+          status: item.hasReview ? "reviewed" : "eligible",
+          review: item.hasReview ? item.review : null,
+          bookingId: item.bookingId,
+        };
+      });
+      setEligibleBookings(map);
+    } catch (e) {
+      console.warn("Failed to load eligible bookings:", e.message);
     }
   }, []);
 
@@ -136,6 +190,10 @@ function MyBookings() {
     };
   }, []);
 
+  useEffect(() => {
+    loadEligibleBookings();
+  }, [loadEligibleBookings]);
+
   const act = async (fn, ref) => {
     setBusy(true);
     setError("");
@@ -144,13 +202,83 @@ function MyBookings() {
     } catch (e) {
       setError(e.message);
     } finally {
-      await load();
+      await loadBookings();
+      loadEligibleBookings();
       setBusy(false);
     }
   };
 
   const handleCancel = (ref) => {
     if (window.confirm("Cancel this booking?")) act(cancelBooking, ref);
+  };
+
+  const handleWriteReview = (bookingRef) => {
+    const eligible = eligibleBookings[bookingRef];
+    setReviewModal({ isOpen: true, bookingRef, bookingId: eligible?.bookingId, isEditing: false, initialData: null });
+  };
+
+  const handleEditReview = (bookingRef) => {
+    const eligible = eligibleBookings[bookingRef];
+    setReviewModal({
+      isOpen: true,
+      bookingRef,
+      bookingId: eligible?.bookingId,
+      isEditing: true,
+      initialData: eligible?.review || null,
+    });
+  };
+
+  const handleDeleteReview = async (bookingRef) => {
+    if (!window.confirm("Are you sure you want to delete this review? You can write a new one afterwards.")) return;
+    const eligible = eligibleBookings[bookingRef];
+    if (!eligible?.review?.id) return;
+    setBusy(true);
+    setError("");
+    try {
+      await api.deleteReview(eligible.review.id);
+      loadBookings();
+      loadEligibleBookings();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleReviewSubmit = async (payload) => {
+    setBusy(true);
+    setError("");
+    try {
+      if (reviewModal.isEditing) {
+        const eligible = eligibleBookings[reviewModal.bookingRef];
+        await api.updateReview(eligible.review.id, payload);
+      } else {
+        await api.createReview(payload);
+      }
+      setReviewModal({ isOpen: false, bookingRef: null, isEditing: false, initialData: null });
+      await loadBookings();
+      loadEligibleBookings();
+    } catch (e) {
+      setError(e.message);
+      throw e; // Re-throw so the modal can show the error
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleReviewClose = () => {
+    setReviewModal({ isOpen: false, bookingRef: null, isEditing: false, initialData: null });
+  };
+
+  const getReviewStatus = (bookingRef) => {
+    const eligible = eligibleBookings[bookingRef];
+    if (!eligible) return "not-eligible";
+    return eligible.status; // "eligible" or "reviewed"
+  };
+
+  const getReviewData = (bookingRef) => {
+    const eligible = eligibleBookings[bookingRef];
+    return eligible?.review || null;
   };
 
   return (
@@ -174,8 +302,29 @@ function MyBookings() {
 
         {bookings &&
           bookings.map((b) => (
-            <BookingCard key={b.ref} b={b} now={now} busy={busy} onPay={(ref) => act(payBooking, ref)} onCancel={handleCancel} />
+            <BookingCard
+              key={b.ref}
+              b={b}
+              now={now}
+              busy={busy}
+              onPay={(ref) => act(payBooking, ref)}
+              onCancel={handleCancel}
+              reviewStatus={getReviewStatus(b.ref)}
+              onWriteReview={handleWriteReview}
+              onEditReview={handleEditReview}
+              onDeleteReview={handleDeleteReview}
+            />
           ))}
+
+        <ReviewForm
+          isOpen={reviewModal.isOpen}
+          onClose={handleReviewClose}
+          onSubmit={handleReviewSubmit}
+          initialData={reviewModal.initialData}
+          bookingRef={reviewModal.bookingRef}
+          bookingId={reviewModal.bookingId}
+          loading={busy}
+        />
       </div>
     </main>
   );
