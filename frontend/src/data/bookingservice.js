@@ -4,7 +4,7 @@
 // Harga, ketersediaan, nomor VA, dan batas waktu bayar dihitung di server;
 // frontend tidak pernah mengirim total harga.
 // =====================================================================
-import { request } from "../api.js";
+import { request, api } from "../api.js";
 import rooms, { defaultRoomLook } from "./rooms.js";
 import experiences, { defaultExperienceLook } from "./experiences.js";
 
@@ -120,6 +120,11 @@ export async function getBooking(ref) {
 // GET /api/bookings  (milik user yang login)
 export async function listBookings() {
   return unwrap(await request("/api/bookings")).data;
+}
+
+// GET /api/reviews/eligible-bookings
+export async function getEligibleBookings() {
+  return unwrap(await api.getEligibleBookings()).data;
 }
 
 // PATCH /api/bookings/<ref>/pay  (simulasi "sudah transfer")

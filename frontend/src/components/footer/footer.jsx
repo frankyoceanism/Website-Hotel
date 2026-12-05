@@ -1,7 +1,9 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import rooms from '../../data/rooms.js'
 import experiences from '../../data/experiences.js'
 import { useAuth } from '../../data/authcontext.jsx'
+import { api } from '../../api.js'
 import './footer.css'
 
 const ROOM_LINKS = rooms.map((r) => r.name)
@@ -13,7 +15,98 @@ const NAV_LINKS = [
   { label: 'Kamar', to: '/rooms' },
   { label: 'Pengalaman', to: '/experiences' },
   { label: 'Booking', to: '/bookings' },
+  { label: 'Ulasan Tamu', to: '/reviews' },
 ]
+
+function StarRating({ rating, size = 16 }) {
+  const stars = [1, 2, 3, 4, 5];
+  const r = rating ?? 0;
+  return (
+    <div className="rv-stars" role="img" aria-label={`Rating: ${r} out of 5`} style={{ fontSize: size }}>
+      {stars.map((n) => (
+        <span key={n} className={`rv-star ${n <= Math.round(r) ? "filled" : ""}`}>
+          ★
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function GuestRatingsSection() {
+  const [summary, setSummary] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    api.getReviewsSummary().then((res) => {
+      if (!mounted) return;
+      if (res.ok) {
+        setSummary(res);
+      } else {
+        setError(true);
+      }
+    }).catch(() => {
+      if (mounted) setError(true);
+    }).finally(() => {
+      if (mounted) setLoading(false);
+    });
+    return () => { mounted = false; };
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="footer__section footer__guest-ratings">
+        <h3 className="footer__section-title">Guest Ratings</h3>
+        <div className="footer__ratings-skeleton">
+          <div className="skeleton skeleton--score"></div>
+          <div className="skeleton skeleton--stars"></div>
+          <div className="skeleton skeleton--count"></div>
+          <div className="skeleton skeleton--link"></div>
+        </div>
+      </div>
+    );
+  }
+
+  const toNumber = (val) => {
+    const n = Number(val);
+    return Number.isFinite(n) ? n : 0;
+  };
+
+  const overallRating = toNumber(summary?.overallRating);
+  const totalReviews = toNumber(summary?.totalReviews);
+  const hasReviews = totalReviews > 0;
+
+  if (error || !summary || !hasReviews) {
+    return (
+      <div className="footer__section footer__guest-ratings">
+        <h3 className="footer__section-title">Guest Ratings</h3>
+        <p className="footer__ratings-empty">No reviews yet.</p>
+        <Link to="/reviews" className="footer__link footer__ratings-link">
+          Read all reviews
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="footer__section footer__guest-ratings">
+      <h3 className="footer__section-title">Guest Ratings</h3>
+      <div className="footer__ratings-summary">
+        <div className="footer__ratings-score">
+          <span className="footer__ratings-value">{overallRating.toFixed(1)}</span>
+          <div className="footer__ratings-stars">
+            <StarRating rating={overallRating} size={18} />
+          </div>
+          <span className="footer__ratings-count">{totalReviews} reviews</span>
+        </div>
+        <Link to="/reviews" className="footer__link footer__ratings-link">
+          Read all reviews
+        </Link>
+      </div>
+    </div>
+  );
+}
 
 export default function Footer() {
   const year = new Date().getFullYear()
@@ -125,6 +218,9 @@ export default function Footer() {
             ))}
           </ul>
         </div>
+
+        {/* ---------- Guest Ratings ---------- */}
+        <GuestRatingsSection />
 
         {/* ---------- Newsletter ---------- */}
         <div className="footer__section footer__newsletter">

@@ -656,7 +656,7 @@ def pasang_cors(resp):
         resp.headers["Access-Control-Allow-Origin"] = asal
         resp.headers["Access-Control-Allow-Credentials"] = "true"
         resp.headers["Access-Control-Allow-Headers"] = "Content-Type"
-        resp.headers["Access-Control-Allow-Methods"] = "GET, POST, PATCH, OPTIONS"
+        resp.headers["Access-Control-Allow-Methods"] = "GET, POST, PATCH, PUT, DELETE, OPTIONS"
         resp.headers["Vary"] = "Origin"
     return resp
 
@@ -1249,6 +1249,317 @@ def api_admin_hapus_addon(id_addon):
         return api_error("This add-on is used in a booking. Deactivate it instead.", 400)
     jalankan("DELETE FROM addons WHERE id_addon = %s", (id_addon,))
     return ok_pesan("Add-on deleted.")
+
+
+# =====================================================================
+# API Reviews (Guest Reviews & Ratings)
+# =====================================================================
+
+def data_review(r):
+    """Format review data for API response."""
+    overall = (r["service_rating"] + r["cleanliness_rating"] + r["amenities_rating"] + r["value_rating"]) / 4.0
+    dining = r["dining_rating"]
+    return {
+        "id": r["id_review"],
+        "bookingId": r["id_booking"],
+        "userId": r["id_user"],
+        "username": r["username"],
+        "ratings": {
+            "service": r["service_rating"],
+            "cleanliness": r["cleanliness_rating"],
+            "dining": dining,
+            "amenities": r["amenities_rating"],
+            "value": r["value_rating"],
+        },
+        "overall": round(overall, 1),
+        "comment": r["komentar"],
+        "createdAt": r["created_at"].isoformat() if r["created_at"] else None,
+        "updatedAt": r["updated_at"].isoformat() if r["updated_at"] else None,
+    }
+
+
+@app.route("/api/reviews", methods=["GET"])
+def api_daftar_review():
+    """Public: list reviews with pagination, filter, sort."""
+    # Params
+    try:
+        page = max(1, int(request.args.get("page", 1)))
+        per_page = min(50, max(1, int(request.args.get("per_page", 10))))
+    except ValueError:
+        return api_error("Invalid pagination parameters.", 400)
+
+    rating_filter = request.args.get("rating")
+    sort = request.args.get("sort", "newest")  # newest, highest, lowest
+
+    # Build WHERE
+    where = []
+    params = []
+
+    if rating_filter and rating_filter.isdigit():
+        rf = int(rating_filter)
+        if 1 <= rf <= 5:
+            where.append("(service_rating + cleanliness_rating + amenities_rating + value_rating) / 4 = %s")
+            params.append(rf)
+
+    where_sql = "WHERE " + " AND ".join(where) if where else ""
+
+    # Sort
+    order_map = {
+        "newest": "r.created_at DESC",
+        "highest": "(r.service_rating + r.cleanliness_rating + r.amenities_rating + r.value_rating) / 4 DESC, r.created_at DESC",
+        "lowest": "(r.service_rating + r.cleanliness_rating + r.amenities_rating + r.value_rating) / 4 ASC, r.created_at DESC",
+    }
+    order_sql = order_map.get(sort, order_map["newest"])
+
+    # Count total
+    count_sql = f"SELECT COUNT(*) AS n FROM reviews r {where_sql}"
+    total = ambil_satu(count_sql, tuple(params))["n"]
+
+    # Fetch reviews
+    offset = (page - 1) * per_page
+    fetch_sql = f"""
+        SELECT r.*, u.username
+        FROM reviews r
+        JOIN users u ON u.id_user = r.id_user
+        {where_sql}
+        ORDER BY {order_sql}
+        LIMIT %s OFFSET %s
+    """
+    params_ext = tuple(params) + (per_page, offset)
+    rows = ambil_semua(fetch_sql, params_ext)
+
+    return jsonify({
+        "reviews": [data_review(r) for r in rows],
+        "pagination": {
+            "page": page,
+            "per_page": per_page,
+            "total": total,
+            "total_pages": (total + per_page - 1) // per_page,
+        },
+    })
+
+
+@app.route("/api/reviews/summary", methods=["GET"])
+def api_review_summary():
+    """Public: overall rating, total reviews, star distribution, category averages."""
+    # Overall stats
+    stats = ambil_satu("""
+        SELECT
+            COUNT(*) AS total_reviews,
+            AVG(service_rating) AS avg_service,
+            AVG(cleanliness_rating) AS avg_cleanliness,
+            AVG(amenities_rating) AS avg_amenities,
+            AVG(value_rating) AS avg_value,
+            AVG(dining_rating) AS avg_dining,
+            AVG((service_rating + cleanliness_rating + amenities_rating + value_rating) / 4.0) AS avg_overall
+        FROM reviews
+    """)
+
+    # Star distribution (1-5 based on overall)
+    dist_rows = ambil_semua("""
+        SELECT
+            ROUND((service_rating + cleanliness_rating + amenities_rating + value_rating) / 4.0) AS star,
+            COUNT(*) AS count
+        FROM reviews
+        GROUP BY star
+        ORDER BY star
+    """)
+    distribution = {str(i): 0 for i in range(1, 6)}
+    for d in dist_rows:
+        distribution[str(d["star"])] = d["count"]
+
+    return jsonify({
+        "totalReviews": stats["total_reviews"] or 0,
+        "overallRating": round(float(stats["avg_overall"] or 0), 1),
+        "categoryAverages": {
+            "service": round(float(stats["avg_service"] or 0), 1),
+            "cleanliness": round(float(stats["avg_cleanliness"] or 0), 1),
+            "dining": round(float(stats["avg_dining"]), 1) if stats["avg_dining"] else None,
+            "amenities": round(float(stats["avg_amenities"] or 0), 1),
+            "value": round(float(stats["avg_value"] or 0), 1),
+        },
+        "starDistribution": distribution,
+    })
+
+
+@app.route("/api/reviews/eligible-bookings", methods=["GET"])
+@api_harus_login
+def api_eligible_bookings():
+    rows = ambil_semua("""
+        SELECT b.id_booking, b.tanggal_checkin, b.tanggal_checkout, b.status, r.tipe_kamar
+        FROM bookings b
+        JOIN rooms r ON r.id_room = b.id_room
+        WHERE b.id_user = %s
+          AND LOWER(b.status) = 'lunas'
+          AND b.tanggal_checkout < %s
+        ORDER BY b.tanggal_checkout DESC
+    """, (session["id_user"], date.today().isoformat()))
+
+    eligible = []
+    for row in rows:
+        review_row = ambil_satu("""
+            SELECT r.*, u.username FROM reviews r
+            JOIN users u ON u.id_user = r.id_user
+            WHERE r.id_booking = %s
+        """, (row["id_booking"],))
+        eligible.append({
+            "ref": buat_ref(row["id_booking"]),
+            "bookingId": row["id_booking"],
+            "roomType": row["tipe_kamar"],
+            "checkIn": str(row["tanggal_checkin"]),
+            "checkOut": str(row["tanggal_checkout"]),
+            "hasReview": review_row is not None,
+            "review": data_review(review_row) if review_row else None,
+        })
+
+    return jsonify(eligible)   # bare array, bukan {"eligible": eligible}
+
+
+@app.route("/api/reviews", methods=["POST"])
+@api_harus_login
+def api_buat_review():
+    """Create review for eligible booking."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return api_error("Invalid request body.", 400)
+
+    id_booking = ke_int(data.get("bookingId"))
+    if id_booking is None:
+        return api_error("bookingId is required.", 400)
+
+    # Validate ratings
+    required_fields = ["service", "cleanliness", "amenities", "value"]
+    ratings = {}
+    for field in required_fields:
+        val = ke_int(data.get(field))
+        if val is None or not 1 <= val <= 5:
+            return api_error(f"Rating '{field}' must be 1-5.", 400)
+        ratings[field] = val
+
+    # Dining is optional
+    dining = ke_int(data.get("dining"))
+    if dining is not None and not 1 <= dining <= 5:
+        return api_error("Rating 'dining' must be 1-5 or omitted.", 400)
+
+    komentar = str(data.get("comment", "")).strip()
+    if not komentar:
+        return api_error("Comment is required.", 400)
+
+    # Check booking eligibility
+    booking = ambil_satu("""
+        SELECT b.id_booking, b.id_user, b.status, b.tanggal_checkout
+        FROM bookings b
+        WHERE b.id_booking = %s
+    """, (id_booking,))
+
+    if booking is None:
+        return api_error("Booking not found.", 404)
+
+    if booking["id_user"] != session["id_user"]:
+        return api_error("Not your booking.", 403)
+
+    if booking["status"].lower() != "lunas":
+        return api_error("Booking must be paid to leave a review.", 400)
+
+    if booking["tanggal_checkout"] >= date.today():
+        return api_error("Checkout must be in the past to leave a review.", 400)
+
+    # Check no existing review
+    existing = ambil_satu("SELECT id_review FROM reviews WHERE id_booking = %s", (id_booking,))
+    if existing:
+        return api_error("This booking already has a review.", 409)
+
+    # Create review
+    id_review = jalankan("""
+        INSERT INTO reviews (id_booking, id_user, service_rating, cleanliness_rating,
+                             dining_rating, amenities_rating, value_rating, komentar)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+    """, (id_booking, session["id_user"],
+          ratings["service"], ratings["cleanliness"],
+          dining, ratings["amenities"], ratings["value"], komentar))
+
+    review = ambil_satu("""
+        SELECT r.*, u.username FROM reviews r JOIN users u ON u.id_user = r.id_user
+        WHERE r.id_review = %s
+    """, (id_review,))
+
+    return jsonify(data_review(review)), 201
+
+
+@app.route("/api/reviews/<int:id_review>", methods=["PUT"])
+@api_harus_login
+def api_edit_review(id_review):
+    """Edit own review."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return api_error("Invalid request body.", 400)
+
+    review = ambil_satu("SELECT * FROM reviews WHERE id_review = %s", (id_review,))
+    if review is None:
+        return api_error("Review not found.", 404)
+
+    if review["id_user"] != session["id_user"]:
+        return api_error("Not your review.", 403)
+
+    # Validate ratings (all optional for edit)
+    updates = []
+    params = []
+
+    for field, db_field in [
+        ("service", "service_rating"),
+        ("cleanliness", "cleanliness_rating"),
+        ("amenities", "amenities_rating"),
+        ("value", "value_rating"),
+    ]:
+        val = ke_int(data.get(field))
+        if val is not None:
+            if not 1 <= val <= 5:
+                return api_error(f"Rating '{field}' must be 1-5.", 400)
+            updates.append(f"{db_field} = %s")
+            params.append(val)
+
+    dining = ke_int(data.get("dining"))
+    if dining is not None:
+        if not 1 <= dining <= 5:
+            return api_error("Rating 'dining' must be 1-5.", 400)
+        updates.append("dining_rating = %s")
+        params.append(dining)
+
+    komentar = data.get("comment")
+    if komentar is not None:
+        komentar = str(komentar).strip()
+        if not komentar:
+            return api_error("Comment cannot be empty.", 400)
+        updates.append("komentar = %s")
+        params.append(komentar)
+
+    if not updates:
+        return api_error("Nothing to update.", 400)
+
+    params.append(id_review)
+    jalankan(f"UPDATE reviews SET {', '.join(updates)} WHERE id_review = %s", tuple(params))
+
+    updated = ambil_satu("""
+        SELECT r.*, u.username FROM reviews r JOIN users u ON u.id_user = r.id_user
+        WHERE r.id_review = %s
+    """, (id_review,))
+
+    return jsonify(data_review(updated))
+
+
+@app.route("/api/reviews/<int:id_review>", methods=["DELETE"])
+@api_harus_login
+def api_hapus_review(id_review):
+    """Delete own review."""
+    review = ambil_satu("SELECT * FROM reviews WHERE id_review = %s", (id_review,))
+    if review is None:
+        return api_error("Review not found.", 404)
+
+    if review["id_user"] != session["id_user"]:
+        return api_error("Not your review.", 403)
+
+    jalankan("DELETE FROM reviews WHERE id_review = %s", (id_review,))
+    return ok_pesan("Review deleted.")
 
 
 if __name__ == "__main__":

@@ -43,4 +43,26 @@ export const api = {
     }),
 
   me: () => request("/api/me"),
+
+  // Reviews
+  getReviewsSummary: () => request("/api/reviews/summary"),
+  getReviews: (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/api/reviews${qs ? `?${qs}` : ""}`);
+  },
+  getEligibleBookings: () => request("/api/reviews/eligible-bookings"),
+  createReview: (body) =>
+    request("/api/reviews", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  updateReview: (id, body) =>
+    request(`/api/reviews/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(body),
+    }),
+  deleteReview: (id) =>
+    request(`/api/reviews/${id}`, {
+      method: "DELETE",
+    }),
 };

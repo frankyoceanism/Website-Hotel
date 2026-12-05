@@ -100,6 +100,9 @@ function Navbar({ solid = false, variant = 'default' }) {
             <Link to="/">Overview</Link>
             <Link to="/rooms">Accomodations</Link>
             <Link to="/experiences">Experiences</Link>
+            <Link to="/reviews" className="nav-reviews-link" aria-current={currentPath === "/reviews" ? "page" : undefined}>
+              Guest Reviews
+            </Link>
           </>
         )}
 
@@ -124,6 +127,9 @@ function Navbar({ solid = false, variant = 'default' }) {
               <div className="nav-menu" role="menu">
                 <div className="nav-menu__user">{user.username}</div>
 
+                <Link to="/reviews" role="menuitem" onClick={() => setMenuOpen(false)}>
+                  Guest Reviews
+                </Link>
                 {user.role === 'admin' ? (
                   isAdminBar ? (
                     <Link to="/" role="menuitem" onClick={() => setMenuOpen(false)}>
