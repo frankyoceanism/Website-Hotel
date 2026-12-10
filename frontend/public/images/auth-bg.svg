@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200" width="900" height="1200" role="img" aria-label="AmbaVille">
-  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#050f2c"/><stop offset="1" stop-color="#ab8f76"/></linearGradient></defs>
-  <rect width="900" height="1200" fill="url(#g)"/>
-  <g fill="none" stroke="#ffffff" stroke-opacity=".18" stroke-width="2"><path d="M0 936L900 744"/><path d="M0 1056L900 864"/></g>
-  <text x="50%" y="48%" text-anchor="middle" fill="#fff" font-family="Georgia,serif" font-size="56">AmbaVille</text>
-  <text x="50%" y="48%" dy="64" text-anchor="middle" fill="#fff" fill-opacity=".7" font-family="Arial,sans-serif" font-size="21">Welcome</text>
-</svg>

@@ -1,14 +1,11 @@
-// Isi tampilan tiap experience (foto + deskripsi).
-// Nama (title) HARUS sama dengan kolom nama_addon di tabel addons.
-// Harga di sini hanya cadangan: yang dipakai di booking adalah harga dari database.
 const experiences = [
   {
     id: 'spa',
     tab: 'Spa & Wellness',
     title: 'Spa & Wellness',
-    image: '/images/spa.svg',
+    image: '/images/spa.jpg',
     price: 250000,
-    hours: '09:00 AM – 09:00 PM',
+    hours: '09:00 AM – 06:00 PM',
     description:
       'Unwind with our selection of relaxing treatments, designed to restore balance and offer a peaceful retreat from the pace of city life.',
   },
@@ -16,9 +13,9 @@ const experiences = [
     id: 'cultural',
     tab: 'Cultural Experience',
     title: 'Cultural Experience',
-    image: '/images/cultural.svg',
+    image: '/images/cultural.webp',
     price: 725000,
-    hours: '10:00 AM – 04:00 PM',
+    hours: '10:00 AM – 06:00 PM',
     description:
       'Discover Surabaya’s local heritage through traditional crafts, historical landmarks, and curated experiences led by local guides.',
   },
@@ -26,9 +23,9 @@ const experiences = [
     id: 'airport',
     tab: 'Airport Transfer',
     title: 'Airport Transfer',
-    image: '/images/airport.svg',
+    image: '/images/airport.jpg',
     price: 200000,
-    hours: '24 Hours',
+    hours: '06:00 AM – 10:00 PM (Depends on your arrival)',
     description:
       'Enjoy a convenient journey between the hotel and Juanda International Airport with our private pickup and drop-off service.',
   },
@@ -36,11 +33,11 @@ const experiences = [
     id: 'culinary',
     tab: 'Culinary Journey',
     title: 'Culinary Journey',
-    image: '/images/culinary.svg',
+    image: '/images/culinary.jpeg',
     price: 460000,
-    hours: '11:00 AM – 10:00 PM',
+    hours: '11:00 AM – 06:00 PM',
     description:
-      'Explore Surabaya’s culinary heritage through traditional dishes and carefully selected local food destinations.',
+      'Explore Surabaya’s culinary heritage through East Java traditional dishes and carefully selected local food destinations.',
   },
 ]
 

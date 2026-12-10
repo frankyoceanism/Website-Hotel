@@ -3,57 +3,12 @@ import { api } from "../../api.js";
 import "./auth.css";
 
 // Teks sisi kiri tampilan Sign Up
-const PANEL_TITLE = "Judul di sini";
-
-const BENEFITS = [
-  {
-    id: "b1",
-    icon: "user",
-    title: "Judul keuntungan 1",
-    text: "Deskripsi singkat keuntungan 1 ditulis di sini.",
-  },
-  {
-    id: "b2",
-    icon: "coin",
-    title: "Judul keuntungan 2",
-    text: "Deskripsi singkat keuntungan 2 ditulis di sini.",
-  },
-  {
-    id: "b3",
-    icon: "crown",
-    title: "Judul keuntungan 3",
-    text: "Deskripsi singkat keuntungan 3 ditulis di sini.",
-  },
-];
+const PANEL_TITLE = "Your Journey Starts Here";
 
 // Foto latar Sign Up
-const PANEL_IMAGE = "/images/auth-bg.svg";
+const PANEL_IMAGE = "/images/auth-bg.png";
 
 /* ---------- Ikon ---------- */
-
-function BenefitIcon({ name }) {
-  return (
-    <svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
-      {name === "user" && (
-        <>
-          <circle cx="24" cy="15" r="7" />
-          <path d="M10 40c0-8 6-13 14-13s14 5 14 13" />
-        </>
-      )}
-
-      {name === "coin" && (
-        <>
-          <circle cx="24" cy="24" r="16" />
-          <circle cx="24" cy="24" r="10" />
-        </>
-      )}
-
-      {name === "crown" && (
-        <path d="M8 36L6 16l11 9 7-13 7 13 11-9-2 20z" />
-      )}
-    </svg>
-  );
-}
 
 function EyeIcon({ hidden }) {
   return (
@@ -343,7 +298,7 @@ function AuthDialog({ onClose, initialView, onSuccess }) {
             <div className="auth__member">
               <h3 className="auth__subheading">OR BECOME A MEMBER</h3>
 
-              <p className="auth__text">Wanna be the part of Gloriana? Join Us!</p>
+              <p className="auth__text">Wanna be the part of Gloriana and get a newable information? Join Us!</p>
 
               <button
                 type="button"
@@ -368,26 +323,6 @@ function AuthDialog({ onClose, initialView, onSuccess }) {
 
               <div className="auth__panel-content">
                 <p className="auth__panel-title">{PANEL_TITLE}</p>
-
-                <ul className="auth__benefits">
-                  {BENEFITS.map((b) => (
-                    <li className="auth__benefit" key={b.id}>
-                      <span className="auth__benefit-icon">
-                        <BenefitIcon name={b.icon} />
-                      </span>
-
-                      <div>
-                        <h3 className="auth__benefit-title">
-                          {b.title}
-                        </h3>
-
-                        <p className="auth__benefit-text">
-                          {b.text}
-                        </p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
               </div>
             </aside>
 

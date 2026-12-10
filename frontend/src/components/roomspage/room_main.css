@@ -9,7 +9,7 @@
 
   max-width: 1160px;
   margin: 0 auto;
-  padding: 130px 24px 90px;
+  padding: calc(var(--header-h, 82px) + 48px) 24px 90px;
   background: var(--bg);
   color: var(--ink);
   font-family: var(--sans);
@@ -231,7 +231,7 @@
 
 @media (max-width: 900px) {
   .rooms-page {
-    padding: 100px 24px 80px;
+    padding: calc(var(--header-h, 82px) + 24px) 24px 80px;
   }
 
   .room-grid {
@@ -248,7 +248,7 @@
 
 @media (max-width: 600px) {
   .rooms-page {
-    padding: 100px 24px 65px;
+    padding: calc(var(--header-h, 82px) + 24px) 24px 65px;
   }
 
   .rooms-intro h1 {

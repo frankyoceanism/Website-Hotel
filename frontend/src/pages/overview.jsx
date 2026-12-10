@@ -7,18 +7,17 @@ import Maps from '../components/maps/maps.jsx';
 import FAQ from '../components/faq/faq.jsx'
 import Footer from '../components/footer/footer.jsx'
 
-
 function Overview() {
   return (
     <>
-      <Navbar/>
+      <Navbar />
       <Hero />
       <About />
       <Accommodations />
       <Experience />
-      <Maps/>
-      <FAQ/>
-      <Footer/>
+      <Maps />
+      <FAQ />
+      <Footer />
     </>
   );
 }

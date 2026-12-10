@@ -1,0 +1,201 @@
+.hotel-bar {
+  position: fixed;
+  top: 82px;
+  left: 0;
+  right: 0;
+  z-index: 998;
+
+  height: 72px;
+  box-sizing: border-box;
+
+  display: flex;
+  align-items: center;
+
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease,
+    top 0.2s ease,
+    border-color 0.3s ease;
+}
+
+.hotel-bar__name{
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+/* Di section hero: transparan (isi tidak terlihat) */
+.hotel-bar-transparent {
+  background: transparent;
+  border-top: none;
+}
+
+.hotel-bar-transparent .hotel-bar__inner {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+/* Di semua section di luar hero: solid, isi terlihat */
+.hotel-bar-solid {
+  color: #fff;
+  background: #050d2b;
+  border-top: none;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.10);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.hotel-bar-solid .hotel-bar__inner {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Warna elemen dalam mode solid */
+.hotel-bar-solid .hotel-bar__rating,
+.hotel-bar-solid .hotel-bar__sep,
+.hotel-bar-solid .hotel-bar__noreviews,
+.hotel-bar-solid .hotel-bar__reviews-link,
+.hotel-bar-solid .hotel-bar__action {
+  color: #dbc3b0;
+}
+.hotel-bar-solid .hotel-bar__reviews-link:hover,
+.hotel-bar-solid .hotel-bar__action:hover {
+  color: #a98b73;
+}
+
+/* Nama hotel & bintang mengikuti warna navbar / guest reviews accent (#b08b5a) */
+.hotel-bar__name { color: inherit; }
+
+.hb-stars { display: inline-flex; gap: 4px; line-height: 1; }
+.hb-star { position: relative; display: inline-block; font-size: 16px; line-height: 1; }
+.hb-star__fill { position: absolute; left: 0; top: 0; overflow: hidden; white-space: nowrap; color: #b08b5a; }
+
+/* Bintang kosong (outline) */
+.hotel-bar-solid .hb-star { color: rgba(255, 249, 249, 0.25); }
+
+.hotel-bar__rating {
+  font-family: 'Lora', Georgia, serif;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1;
+  margin-left: 8px;
+}
+
+.hotel-bar__sep {
+  font-size: 16px;
+  margin: 0 8px;
+}
+
+.hotel-bar__reviews-link {
+  font-size: 16px;
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 0.2s;
+}
+
+.hotel-bar__noreviews {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.hotel-bar__skeleton {
+  width: 120px;
+  height: 16px;
+  background: linear-gradient(90deg, rgba(255,255,255,0.1) 25%, rgba(255,255,255,0.2) 50%, rgba(255,255,255,0.1) 75%);
+  background-size: 200% 100%;
+  animation: hb-shimmer 1.5s infinite;
+  border-radius: 2px;
+}
+
+@keyframes hb-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.hotel-bar__inner {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0 5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.hotel-bar__left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.hotel-bar__right {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+
+.hotel-bar__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transition: color 0.2s, opacity 0.2s;
+}
+
+.hotel-bar__action svg {
+  flex-shrink: 0;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .hotel-bar__inner {
+    padding: 10px 5%;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .hotel-bar__left {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .hotel-bar__name {
+    font-size: 18px;
+  }
+
+  .hb-star {
+    font-size: 14px;
+  }
+
+  .hotel-bar__rating,
+  .hotel-bar__sep,
+  .hotel-bar__reviews-link,
+  .hotel-bar__noreviews,
+  .hotel-bar__action {
+    font-size: 14px;
+  }
+
+  .hotel-bar__right {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 24px;
+  }
+
+  .hotel-bar__action svg {
+    width: 18px;
+    height: 18px;
+  }
+}
