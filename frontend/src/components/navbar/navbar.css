@@ -8,7 +8,9 @@
   align-items: center;
   justify-content: space-between;
   padding: 20px 5%;
-  z-index: 1000;
+  min-height: 82px;
+  box-sizing: border-box;
+  z-index: 999;
 
   transition:
     background-color 0.3s ease,
@@ -292,25 +294,6 @@
 /* ==============================
    NAVBAR ANIMATIONS
 ================================ */
-
-/* Animasi masuk navbar */
-.navbar-container {
-  animation: navbarEnter 0.65s ease both;
-  backdrop-filter: blur(0px);
-  -webkit-backdrop-filter: blur(0px);
-}
-
-@keyframes navbarEnter {
-  from {
-    opacity: 0;
-    transform: translateY(-15px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 /* Efek blur navbar */
 .navbar-solid,
 .navbar-history,

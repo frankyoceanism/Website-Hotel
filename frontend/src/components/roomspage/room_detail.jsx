@@ -1,19 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import "./room_detail.css";
 
-function RoomDetailsModal({ room, onClose, }) {
-  const [activeImage, setActiveImage] = useState(0);
-  const images = room.images;
-  const nextImage = () => {
-    setActiveImage((current) =>
-      (current + 1) % images.length
-    );
-  };
-  const previousImage = () => {
-    setActiveImage((current) =>
-      (current - 1 + images.length) % images.length
-    );
-  };
+function RoomDetailsModal({ room, onClose }) {
   useEffect(() => {
     const handleEscape = (event) => {
       if (event.key === "Escape") {
@@ -46,14 +34,12 @@ function RoomDetailsModal({ room, onClose, }) {
         }
       }}
     >
-
       <div
         className="room-modal"
         role="dialog"
         aria-modal="true"
         aria-labelledby="room-modal-title"
       >
-
         <button
           className="room-modal-close"
           onClick={onClose}
@@ -62,47 +48,14 @@ function RoomDetailsModal({ room, onClose, }) {
           ×
         </button>
 
-
-        {/* GALLERY */}
-
         <div className="room-modal-gallery">
-
           <img
-            src={images[activeImage]}
-            alt={`${room.name} view ${activeImage + 1}`}
+            src={room.images[0]}
+            alt={`${room.name} view`}
           />
-
-          {images.length > 1 && (
-            <>
-              <button
-                className="gallery-arrow gallery-prev"
-                onClick={previousImage}
-                aria-label="Previous image"
-              >
-                &#10094;
-              </button>
-
-              <button
-                className="gallery-arrow gallery-next"
-                onClick={nextImage}
-                aria-label="Next image"
-              >
-                &#10095;
-              </button>
-
-              <div className="gallery-counter">
-                {activeImage + 1} / {images.length}
-              </div>
-            </>
-          )}
-
         </div>
 
-
-        {/* ROOM INFORMATION */}
-
         <div className="room-modal-content">
-
           <span className="room-category">
             {room.category}
           </span>
@@ -113,9 +66,7 @@ function RoomDetailsModal({ room, onClose, }) {
             {room.description}
           </p>
 
-
           <div className="room-specifications">
-
             <div>
               <span>Room Size</span>
               <strong>{room.size}</strong>
@@ -126,40 +77,30 @@ function RoomDetailsModal({ room, onClose, }) {
               <strong>{room.capacity} Guests</strong>
             </div>
 
-            <div>
+            <div className="bed-type">
               <span>Bed Type</span>
               <strong>{room.bedType}</strong>
             </div>
-
           </div>
 
-
           <div className="room-modal-amenities">
-
             <h3>Room Amenities</h3>
-
             <ul>
               {room.amenities.map((amenity, index) => (
                 <li key={index}>{amenity}</li>
               ))}
             </ul>
-
           </div>
 
-
           <div className="room-modal-footer">
-
             <div className="room-modal-price">
               <span>Starting from</span>
               <strong>{formatPrice(room.price)}</strong>
               <small>/ night</small>
             </div>
           </div>
-
         </div>
-
       </div>
-
     </div>
   );
 }

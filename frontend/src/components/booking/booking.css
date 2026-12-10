@@ -336,10 +336,8 @@
 .mb-badge { padding: 6px 12px; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; border: 1px solid var(--line); }
 .mb-badge--pending { background: #fff6e5; border-color: #e5cd9a; color: #7a5a10; }
 .mb-badge--paid { background: #eaf5ec; border-color: #a9d3b0; color: #1f5a2c; }
-.mb-badge--cancelled { background: #f2f2f2; color: var(--muted); }
+.mb-badge--cancelled { background: #d6bcbc; border-color: #977e7e; color: #3f0505;}
 @media (max-width: 600px) { .mb-grid { grid-template-columns: 1fr; } }
-
-.mb-badge--cancelled { background: #f2f2f2; color: var(--muted); }
 .mb-grid__full { grid-column: 1 / -1; }
 .mb-receipt-btn { margin-bottom: 18px; }
 @media (max-width: 600px) { .mb-grid { grid-template-columns: 1fr; } }

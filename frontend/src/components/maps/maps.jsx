@@ -5,8 +5,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import './maps.css'
 
-// Lokasi sementara AmbaVille
-const HOTEL_POSITION = [-7.2584, 112.7256]
+import { HOTEL_POSITION } from '../../data/hotel.js'
 
 // Custom marker AmbaVille
 const hotelIcon = L.divIcon({
