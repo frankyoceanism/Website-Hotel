@@ -34,8 +34,8 @@ export default function ExperiencesPage() {
       <main className="xp">
         <header className="xp__intro">
           <h1>Experiences at Gloriana</h1>
-          <p>Upgrade your stay to the next level with our finest and one of the best experiences in Surabaya. 
-            Enjoy the peaceful of mind with our Spa & Wellness, Airport Pickup to make your soul easier, and learning about the culture of East Java in the City of Heroes.</p>
+          <p>Buat masa inapmu di Gloriana jadi lebih seru dengan pengalaman-pengalaman kami di Surabaya.
+            Nikmati santai di Spa & Wellness, Airport Pickup biar perjalanan gampang, dan kenali budaya Jawa Timur di Kota Pahlawan.</p>
         </header>
 
         <div className="xp__list">

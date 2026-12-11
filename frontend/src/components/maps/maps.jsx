@@ -91,9 +91,8 @@ export default function GettingHere() {
                   </div>
 
                   <p className="gh__airport-description">
-                    Enjoy a convenient journey between the hotel and
-                    Juanda International Airport with our private
-                    pickup and drop-off service.
+                    Mau dijemput langsung dari Bandara Juanda? Santai aja,
+                    kami antar-jemput secara pribadi sampai ke depan hotel.
                   </p>
                 </div>
               </div>

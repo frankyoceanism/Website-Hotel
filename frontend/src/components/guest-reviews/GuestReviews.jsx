@@ -186,7 +186,7 @@ function GuestReviews() {
     <main className="rv">
       <header className="rv-header">
         <h1 className="rv-title">Guest Reviews</h1>
-        <p className="rv-subtitle">What our guests say about their stay at Gloriana</p>
+        <p className="rv-subtitle">Apa kata tamu soal nginap di Gloriana</p>
       </header>
 
       {summary && (
@@ -228,7 +228,7 @@ function GuestReviews() {
                 onClick={() => handleRatingChange(String(r))}
                 aria-pressed={ratingFilter === String(r)}
               >
-                {r ? `${r}★ & up` : "All"}
+                {r ? `${r}★` : "All"}
               </button>
             ))}
           </div>
@@ -252,7 +252,7 @@ function GuestReviews() {
 
       <section className="rv-list" aria-label="Guest reviews">
         {reviews.length === 0 ? (
-          <p className="rv-empty">No reviews yet. Be the first to share your experience!</p>
+          <p className="rv-empty">Belum ada ulasan. Kamu yang pertama share pengalamanmu, yuk!</p>
         ) : (
           <>
             {reviews.map((review) => (

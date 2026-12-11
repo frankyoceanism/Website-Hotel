@@ -36,6 +36,20 @@
   text-transform: uppercase;
 }
 
+/* Brand navbar publik: logo di sebelah kiri teks (admin tetap teks polos) */
+.navbar-brand--with-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.navbar-brand__icon {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
 .nav-actions {
   display: flex;
   align-items: center;
@@ -449,6 +463,11 @@
     font-size: 20px;
   }
 
+  .navbar-brand__icon {
+    width: 30px;
+    height: 30px;
+  }
+
   .btn-text {
     padding: 9px 18px;
     font-size: 13px;
@@ -472,6 +491,11 @@
 
   .navbar-brand {
     font-size: 17px;
+  }
+
+  .navbar-brand__icon {
+    width: 26px;
+    height: 26px;
   }
 
   .btn-text {

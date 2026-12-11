@@ -13,12 +13,13 @@ import {
   clearCurrentBooking,
   nightsBetween,
 } from "../../data/bookingservice.js";
+import { indonesianExplanation } from "../../data/errorMessages.js";
 import "./booking.css";
 
 const INITIAL = {
   checkIn: null, // "YYYY-MM-DD"
   checkOut: null,
-  guests: 2,
+  guests: 1,
   roomId: null,
   addonIds: [],
   bank: "BCA",
@@ -147,6 +148,7 @@ function Booking() {
         {error && (
           <p className="bk-error" role="alert">
             {error}
+            <span className="bk-error__id">{indonesianExplanation(error)}</span>
           </p>
         )}
 

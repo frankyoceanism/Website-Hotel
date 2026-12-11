@@ -33,7 +33,7 @@ function RoomStep({ rooms, guests, selectedId, onSelect }) {
       <h2 className="bk-title">Select your accommodations</h2>
       {rooms.length === 0 && (
         <p className="bk-note">
-          No room is available for these dates and number of guests. Please try different dates.
+          Nggak ada kamar yang tersedia untuk tanggal dan jumlah tamu ini. Coba tanggal lain.
         </p>
       )}
       <div className="bk-rooms">

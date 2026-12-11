@@ -40,21 +40,21 @@ function Dashboard({ data, me, goTo, askCancel }) {
   return (
     <>
       <PageHead
-        eyebrow="Operations at a glance"
-        title="Dashboard"
-        subtitle={`Welcome back, ${me}. Here’s a quick look at today’s operations.`}
+        eyebrow="Ringkasan operasional"
+        title="Dasbor"
+        subtitle={`Welcome back, ${me}. Ini sekilas operasional hari ini.`}
       />
 
       <div className="adm-stats">
-        <Stat label="Total Types" icon="rooms" value={rooms.length} note={`${roomTypes} types · ${availableRooms} available`} onClick={() => goTo("rooms")} />
-        <Stat label="Total Users" icon="users" value={users.length} note={`${customers} customers`} onClick={() => goTo("users")} />
-        <Stat label="Total Bookings" icon="bookings" value={bookings.length} note={`${paid.length} paid · ${pending} pending`} onClick={() => goTo("bookings")} />
-        <Stat label="Total Add-ons" icon="addons" value={addons.length} note={`${availableAddons} available`} onClick={() => goTo("addons")} />
+        <Stat label="Total Tipe Kamar" icon="rooms" value={rooms.length} note={`${roomTypes} tipe · ${availableRooms} tersedia`} onClick={() => goTo("rooms")} />
+        <Stat label="Total Pengguna" icon="users" value={users.length} note={`${customers} pelanggan`} onClick={() => goTo("users")} />
+        <Stat label="Total Booking" icon="bookings" value={bookings.length} note={`${paid.length} dibayar · ${pending} tertunda`} onClick={() => goTo("bookings")} />
+        <Stat label="Total Add-on" icon="addons" value={addons.length} note={`${availableAddons} tersedia`} onClick={() => goTo("addons")} />
       </div>
 
       <div className="adm-revenue">
         <div>
-          <div className="adm-revenue__label">Revenue</div>
+          <div className="adm-revenue__label">Pendapatan</div>
         </div>
         <div className="adm-revenue__value">{rupiah(revenue)}</div>
       </div>
@@ -62,11 +62,11 @@ function Dashboard({ data, me, goTo, askCancel }) {
       <section className="adm-card">
         <div className="adm-card__head">
           <div>
-            <h2 className="adm-card__title">Recent Bookings</h2>
-            <p className="adm-card__sub">Latest 5 bookings</p>
+            <h2 className="adm-card__title">Booking Terbaru</h2>
+            <p className="adm-card__sub">5 booking terakhir</p>
           </div>
           <button type="button" className="adm-link" onClick={() => goTo("bookings")}>
-            View all bookings →
+            Lihat semua booking →
           </button>
         </div>
         <BookingsTable rows={bookings.slice(0, 5)} onCancel={askCancel} />

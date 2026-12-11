@@ -157,7 +157,7 @@
 .bk-room__info { display: flex; flex-direction: column; padding: 22px 26px; }
 .bk-room__top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
 .bk-room__top h3 { font-size: 22px; font-weight: 500; }
-.bk-room__link { font-size: 13px; color: var(--muted); text-decoration: none; white-space: nowrap; }
+.bk-room__link { background: none; border: none; padding: 0; cursor: pointer; font-size: 13px; color: var(--muted); text-decoration: none; white-space: nowrap; }
 .bk-room__link:hover { text-decoration: underline; }
 .bk-room__desc { margin-top: 14px; font-size: 14px; line-height: 1.65; color: var(--muted); max-width: 520px; }
 .bk-room__meta { margin-top: 10px; font-size: 13px; color: var(--ink); }
@@ -228,7 +228,7 @@
 .bk-va__status { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 18px 0 12px; }
 .bk-va__status .bk-sum__sub { margin: 0; }
 .bk-va__timer { font-size: 14px; font-variant-numeric: tabular-nums; color: var(--muted); }
-.bk-vabox { padding: 24px 26px 18px; background: var(--cream); border: 1px solid #e5e5dc; animation: bk-fade-up 0.35s ease both; }
+.bk-vabox { padding: 24px 26px 18px; background:  #f8eee3; border: 1px solid #f8eee3; animation: bk-fade-up 0.35s ease both; }
 .bk-vabox.is-expired .bk-va__number { text-decoration: line-through; color: #a0a3bd; }
 .bk-va__label { margin-top: 18px; font-size: 13px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
 .bk-va__number { padding: 18px 0 20px; border-bottom: 1px dotted var(--tan); text-align: center; font-size: 28px; font-weight: 500; letter-spacing: 0.1em; }
@@ -324,10 +324,17 @@
   font-size: 14px;
   line-height: 1.5;
 }
+/* keterangan Bahasa Indonesia di bawah pesan error Inggris */
+.bk-error__id, .err-id-note { display: block; margin-top: 4px; font-size: 13px; opacity: 0.85; }
 
 /* ---------- Halaman "Your bookings" ---------- */
 .mb-wrap { max-width: 760px; }
-.mb-card { margin-bottom: 24px; }
+.mb-card {
+  margin-bottom: 24px;
+  background: var(--cream);
+  border: 1px solid #e5e5dc;
+  border-radius: 14px;
+}
 .mb-card__head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
 .mb-card__head small, .mb-grid small { display: block; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
 .mb-card__head strong { font-family: var(--serif); font-size: 22px; color: var(--navy); }

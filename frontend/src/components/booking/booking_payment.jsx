@@ -28,7 +28,7 @@ function PaymentStep({ summary, busy, onBank, onConfirm }) {
             </button>
           ))}
         </div>
-        <p className="bk-note">A virtual account number will be shown after you confirm.</p>
+        <p className="bk-note">Nomor VA bakal muncul setelah kamu konfirmasi, ya.</p>
 
         <button type="button" className="bk-btn" disabled={busy} onClick={onConfirm}>
           {busy ? "Processing…" : "Confirm"}

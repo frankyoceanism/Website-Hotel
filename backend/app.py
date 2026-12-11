@@ -842,17 +842,13 @@ def api_ketersediaan():
     if error:
         return api_error(error, 400)
 
-    # kamar yang aktif, muat untuk jumlah tamu, dan tidak bentrok tanggalnya
+    # kamar yang aktif dan muat untuk jumlah tamu
     rows = ambil_semua(
         "SELECT r.tipe_kamar, r.harga_per_malam, r.kapasitas "
         "FROM rooms r "
         "WHERE LOWER(r.status) = 'tersedia' AND r.kapasitas >= %s "
-        "AND NOT EXISTS ("
-        "  SELECT 1 FROM bookings b "
-        "  WHERE b.id_room = r.id_room AND LOWER(b.status) <> 'batal' "
-        "  AND b.tanggal_checkin < %s AND b.tanggal_checkout > %s) "
         "ORDER BY r.harga_per_malam, r.id_room",
-        (tamu, keluar, masuk))
+        (tamu,))
     return jsonify(gabung_tipe(rows))
 
 
@@ -999,11 +995,7 @@ def api_buat_booking():
             "AND kapasitas >= %s "
             "ORDER BY harga_per_malam, id_room FOR UPDATE", (tipe, tamu))
 
-        kamar = None
-        for k in kandidat:
-            if not kamar_bentrok(k["id_room"], masuk, keluar):
-                kamar = k
-                break
+        kamar = kandidat[0] if kandidat else None
         if kamar is None:
             return api_error(
                 "This room is no longer available for the selected dates.", 409)
@@ -1255,9 +1247,14 @@ def api_admin_hapus_addon(id_addon):
 # API Reviews (Guest Reviews & Ratings)
 # =====================================================================
 
+OVERALL_SQL = "(service_rating + cleanliness_rating + amenities_rating + value_rating + COALESCE(dining_rating, 0)) / (4 + (dining_rating IS NOT NULL))"
+
 def data_review(r):
     """Format review data for API response."""
-    overall = (r["service_rating"] + r["cleanliness_rating"] + r["amenities_rating"] + r["value_rating"]) / 4.0
+    vals = [r["service_rating"], r["cleanliness_rating"], r["amenities_rating"], r["value_rating"]]
+    if r["dining_rating"] is not None:
+        vals.append(r["dining_rating"])
+    overall = sum(vals) / len(vals)
     dining = r["dining_rating"]
     return {
         "id": r["id_review"],
@@ -1298,7 +1295,7 @@ def api_daftar_review():
     if rating_filter and rating_filter.isdigit():
         rf = int(rating_filter)
         if 1 <= rf <= 5:
-            where.append("(service_rating + cleanliness_rating + amenities_rating + value_rating) / 4 = %s")
+            where.append(f"FLOOR({OVERALL_SQL}) = %s")
             params.append(rf)
 
     where_sql = "WHERE " + " AND ".join(where) if where else ""
@@ -1306,8 +1303,8 @@ def api_daftar_review():
     # Sort
     order_map = {
         "newest": "r.created_at DESC",
-        "highest": "(r.service_rating + r.cleanliness_rating + r.amenities_rating + r.value_rating) / 4 DESC, r.created_at DESC",
-        "lowest": "(r.service_rating + r.cleanliness_rating + r.amenities_rating + r.value_rating) / 4 ASC, r.created_at DESC",
+        "highest": "(r.service_rating + r.cleanliness_rating + r.amenities_rating + r.value_rating + COALESCE(r.dining_rating, 0)) / (4 + (r.dining_rating IS NOT NULL)) DESC, r.created_at DESC",
+        "lowest": "(r.service_rating + r.cleanliness_rating + r.amenities_rating + r.value_rating + COALESCE(r.dining_rating, 0)) / (4 + (r.dining_rating IS NOT NULL)) ASC, r.created_at DESC",
     }
     order_sql = order_map.get(sort, order_map["newest"])
 
@@ -1343,7 +1340,7 @@ def api_daftar_review():
 def api_review_summary():
     """Public: overall rating, total reviews, star distribution, category averages."""
     # Overall stats
-    stats = ambil_satu("""
+    stats = ambil_satu(f"""
         SELECT
             COUNT(*) AS total_reviews,
             AVG(service_rating) AS avg_service,
@@ -1351,14 +1348,14 @@ def api_review_summary():
             AVG(amenities_rating) AS avg_amenities,
             AVG(value_rating) AS avg_value,
             AVG(dining_rating) AS avg_dining,
-            AVG((service_rating + cleanliness_rating + amenities_rating + value_rating) / 4.0) AS avg_overall
+            AVG({OVERALL_SQL}) AS avg_overall
         FROM reviews
     """)
 
     # Star distribution (1-5 based on overall)
-    dist_rows = ambil_semua("""
+    dist_rows = ambil_semua(f"""
         SELECT
-            ROUND((service_rating + cleanliness_rating + amenities_rating + value_rating) / 4.0) AS star,
+            FLOOR({OVERALL_SQL}) AS star,
             COUNT(*) AS count
         FROM reviews
         GROUP BY star
@@ -1366,7 +1363,9 @@ def api_review_summary():
     """)
     distribution = {str(i): 0 for i in range(1, 6)}
     for d in dist_rows:
-        distribution[str(d["star"])] = d["count"]
+        star = d["star"]
+        if star is not None and 1 <= star <= 5:
+            distribution[str(star)] = d["count"]
 
     return jsonify({
         "totalReviews": stats["total_reviews"] or 0,
@@ -1428,18 +1427,14 @@ def api_buat_review():
         return api_error("bookingId is required.", 400)
 
     # Validate ratings
-    required_fields = ["service", "cleanliness", "amenities", "value"]
+    required_fields = ["service", "cleanliness", "dining", "amenities", "value"]
     ratings = {}
     for field in required_fields:
         val = ke_int(data.get(field))
         if val is None or not 1 <= val <= 5:
             return api_error(f"Rating '{field}' must be 1-5.", 400)
         ratings[field] = val
-
-    # Dining is optional
-    dining = ke_int(data.get("dining"))
-    if dining is not None and not 1 <= dining <= 5:
-        return api_error("Rating 'dining' must be 1-5 or omitted.", 400)
+    dining = ratings["dining"]
 
     komentar = str(data.get("comment", "")).strip()
     if not komentar:

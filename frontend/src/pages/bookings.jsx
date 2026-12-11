@@ -26,7 +26,6 @@ function Bookings() {
     <>
       <Navbar solid />
       <Booking />
-      <Footer/>
     </>
   );
 }

@@ -109,7 +109,14 @@ const Navbar = forwardRef(({ solid = false, variant = 'default' }, ref) => {
   return (
     <>
       <nav className={`navbar-container ${barClass}`} ref={(node) => { navRef.current = node; if (typeof ref === 'function') ref(node); else if (ref) ref.current = node; }}>
-        <div className="navbar-brand">Gloriana</div>
+        {isAdminBar ? (
+          <div className="navbar-brand">Gloriana</div>
+        ) : (
+          <div className="navbar-brand navbar-brand--with-logo">
+            <img src="/logo_transparant.png" alt="" className="navbar-brand__icon" />
+            <span>Gloriana</span>
+          </div>
+        )}
 
         {isAdminBar && (
           <div className="admin-tabs" role="navigation" aria-label="Admin">
@@ -183,7 +190,11 @@ const Navbar = forwardRef(({ solid = false, variant = 'default' }, ref) => {
         </div>
       </nav>
       {showHotelBar && (
-        <HotelBar scrolled={showSolid || HOTEL_BAR_ALWAYS_SOLID.includes(currentPath)} ref={barRef} />
+        <HotelBar
+          scrolled={showSolid || HOTEL_BAR_ALWAYS_SOLID.includes(currentPath)}
+          currentPath={currentPath}
+          ref={barRef}
+        />
       )}
     </>
   );

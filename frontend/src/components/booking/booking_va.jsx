@@ -7,6 +7,7 @@ import {
   formatNum,
   formatCountdown,
 } from "../../data/bookingservice.js";
+import { indonesianExplanation } from "../../data/errorMessages.js";
 
 function VirtualAccountStep({ booking, onRestart }) {
   const navigate = useNavigate();
@@ -81,19 +82,20 @@ function VirtualAccountStep({ booking, onRestart }) {
         </div>
 
         {paid ? (
-          <p className="bk-note">Thank you. Your booking is confirmed.</p>
+          <p className="bk-note">Makasih ya! Booking kamu udah dikonfirmasi.</p>
         ) : expired ? (
-          <p className="bk-note">The payment time has run out. Start a new booking to reserve again.</p>
+          <p className="bk-note">Waktu bayarnya udah habis nih. Bikin booking baru aja kalau mau pesan lagi.</p>
         ) : (
           <p className="bk-note">
-            Open your banking app, choose Transfer &gt; Virtual Account, and enter the number above.
-            This is a simulation: press Submit to mark the payment as received.
+            Buka aplikasi bank kamu, pilih Transfer &gt; Virtual Account, terus masukin nomor di atas ya.
+            Ini cuma simulasi — klik Submit buat nandain pembayaran udah diterima.
           </p>
         )}
 
         {error && (
           <p className="bk-error" role="alert">
             {error}
+            <span className="bk-error__id">{indonesianExplanation(error)}</span>
           </p>
         )}
 

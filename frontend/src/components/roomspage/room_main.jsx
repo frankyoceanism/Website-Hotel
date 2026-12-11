@@ -53,10 +53,10 @@ function RoomShowcase() {
       <section className="rooms-intro">
         <h1>Accommodation at Gloriana</h1>
         <p>
-          Each room is arranged with comfort and care. From spacious
-          pavilions to intimate suites, every stay at Gloriana is designed
-          for rest, privacy, and thoughtful hospitality in the heart of
-          Surabaya.
+          Semua kamar di sini diurus dengan teliti biar nyaman banget. Dari
+          paviliun yang luas sampai suite yang pribadinya terjaga, nginap di
+          Gloriana bikin istirahat, privasi, dan pelayanannya nggak ribet di
+          tengah kota Surabaya.
         </p>
       </section>
 
@@ -106,7 +106,7 @@ function RoomShowcase() {
                 <button
                   className="room-details-button"
                   onClick={() => navigate(`/rooms?room=${encodeURIComponent(room.name)}`)}>
-                  Lihat Selengkapnya
+                  View Details
                 </button>
               </div>
             </article>
@@ -121,7 +121,7 @@ function RoomShowcase() {
         <h2>Experiences offers</h2>
 
         <p>
-          Discover our experiences offers at AmbaVille.
+          Temukan berbagai penawaran pengalaman kami di AmbaVille.
         </p>
 
         <button

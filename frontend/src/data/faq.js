@@ -3,39 +3,39 @@
 const faqs = [
   {
     id: 'checkin-checkout',
-    question: 'What are the check-in and check-out times at AmbaVille?',
+    question: 'Kapan waktu buat Check-in atau Check-out Hotel Gloriana?',
     answer:
-      'Check-in starts at 2:00 PM and check-out is until 12:00 PM. Early check-in and late check-out may be arranged based on availability.',
+      'Check-in mulai pukul 14.00, check-out sampai 12.00. Kalau mau early check-in atau late check-out, bisa diatur sesuai ketersediaan.',
   },
   {
     id: 'pets',
-    question: 'Does AmbaVille allow pets?',
+    question: 'Boleh ga bawa hewan peliharan ke Gloriana?',
     answer:
-      'No, pets are not allowed at AmbaVille, with the exception of registered service animals.',
+      'Sorry aja, hewan peliharaan nggak diperbolehkan di Hotel Gloriana Surabaya.',
   },
   {
     id: 'parking',
-    question: 'What are the parking options at AmbaVille?',
+    question: 'Apakah Gloriana memiliki supir pribadi untuk menjemput dari bandara?',
     answer:
-      'Complimentary self-parking and valet parking are available for all guests for the duration of their stay.',
+      'Ya! kami mempunyai paket "Airport Transfer" untuk menjemputmu sekaligus mengantarkanmu ke bandara.',
   },
   {
     id: 'amenities',
-    question: 'What property amenities are available at AmbaVille?',
+    question: 'Fasilitas apa aja yang disediakan sama Gloriana?',
     answer:
-      'Guests have access to the swimming pool, fitness center, spa, and all experiences listed on our Experiences page.',
+      'Banyak opsinya, kamu bisa nikmatin Spa, Culinary Journey, Cultural Experience, Kolam Renang, Amenties kamar yang premium (tergantung level inap), dan masih banyak lagi yang bisa kamu temukan selama menginap.',
   },
   {
     id: 'wifi',
-    question: 'Does AmbaVille have in-room Wi-Fi?',
+    question: 'Apakah Gloriana mempunyai in-room Wi-Fi?',
     answer:
-      'Yes, complimentary high-speed Wi-Fi is available throughout the property, including every room.',
+      'Iya, Wi-Fi cepat gratis di seluruh area termasuk kamar.',
   },
   {
     id: 'cancellation',
-    question: 'What is the cancellation policy at AmbaVille?',
+    question: 'Apa syarat buat mencancel booking yang udah terlanjur pesan?',
     answer:
-      'Bookings can be cancelled free of charge up to 24 hours before check-in. Cancellations made after that are subject to a one-night charge.',
+      'Bisa cancel gratis sampai 24 jam sebelum check-in. Lewat dari itu kena biaya satu malam.',
   },
 ]
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../../api.js";
+import { indonesianExplanation } from "../../data/errorMessages.js";
 import "./auth.css";
 
 // Teks sisi kiri tampilan Sign Up
@@ -262,6 +263,9 @@ function AuthDialog({ onClose, initialView, onSuccess }) {
                 role="status"
               >
                 {message.text}
+                {message.type === "error" && (
+                  <span className="err-id-note">{indonesianExplanation(message.text)}</span>
+                )}
               </p>
             )}
 
@@ -298,7 +302,7 @@ function AuthDialog({ onClose, initialView, onSuccess }) {
             <div className="auth__member">
               <h3 className="auth__subheading">OR BECOME A MEMBER</h3>
 
-              <p className="auth__text">Wanna be the part of Gloriana and get a newable information? Join Us!</p>
+              <p className="auth__text">Mau jadi bagian dari Gloriana dan dapet info terbaru? Gabung yuk!</p>
 
               <button
                 type="button"
@@ -337,6 +341,9 @@ function AuthDialog({ onClose, initialView, onSuccess }) {
                   role="status"
                 >
                   {message.text}
+                  {message.type === "error" && (
+                    <span className="err-id-note">{indonesianExplanation(message.text)}</span>
+                  )}
                 </p>
               )}
 

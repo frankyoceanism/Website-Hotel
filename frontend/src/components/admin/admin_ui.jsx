@@ -18,7 +18,7 @@ export function nights(a, b) {
 export function formatRange(a, b) {
   const x = parse(a);
   const y = parse(b);
-  const fmt = (dt, opt) => dt.toLocaleDateString("en-GB", opt);
+  const fmt = (dt, opt) => dt.toLocaleDateString("id-ID", opt);
   const withYear = { day: "numeric", month: "short", year: "numeric" };
 
   if (x.getMonth() === y.getMonth() && x.getFullYear() === y.getFullYear()) {
@@ -30,10 +30,10 @@ export function formatRange(a, b) {
 // Sisa waktu bayar untuk booking Pending (expiresAt dalam milidetik)
 export function remaining(expiresAt, now) {
   const ms = expiresAt - now;
-  if (ms <= 0) return "expiring…";
+  if (ms <= 0) return "segera habis…";
   const m = Math.ceil(ms / 60000);
   const h = Math.floor(m / 60);
-  return h > 0 ? `${h}h ${m % 60}m left` : `${m}m left`;
+  return h > 0 ? `${h} jam ${m % 60} menit lagi` : `${m} menit lagi`;
 }
 
 function useNow(ms) {
@@ -46,9 +46,9 @@ function useNow(ms) {
 }
 
 const LABEL = {
-  paid: "Paid", pending: "Pending", cancelled: "Cancelled",
-  available: "Available", unavailable: "Unavailable",
-  admin: "Admin", customer: "Customer",
+  paid: "Dibayar", pending: "Tertunda", cancelled: "Dibatalkan",
+  available: "Tersedia", unavailable: "Tidak Tersedia",
+  admin: "Admin", customer: "Pelanggan",
 };
 
 export function Badge({ kind }) {
@@ -96,7 +96,7 @@ export function ConfirmDialog({ title, message, confirmLabel, danger, onConfirm,
     <Modal title={title} onClose={onCancel}>
       <p className="adm-modal__text">{message}</p>
       <div className="adm-modal__actions">
-        <button type="button" className="adm-btn adm-btn--ghost" onClick={onCancel}>Keep it</button>
+        <button type="button" className="adm-btn adm-btn--ghost" onClick={onCancel}>Batal</button>
         <button
           type="button"
           className={`adm-btn ${danger ? "adm-btn--danger" : "adm-btn--primary"}`}
@@ -120,7 +120,7 @@ export function Toast({ toast }) {
 
 export function formatDate(ms) {
   if (!ms) return "—";
-  return new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return new Date(ms).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
 }
 
 // Klik ID booking untuk membuka rincian (tamu, pembayaran, add-on, kamar yang terpilih otomatis)
@@ -134,13 +134,13 @@ export function BookingsTable({ rows, onCancel }) {
       <table className="adm-table">
         <thead>
           <tr>
-            <th>Booking ID</th>
-            <th>Username</th>
-            <th>Room</th>
-            <th>Dates</th>
+            <th>ID Booking</th>
+            <th>Nama Pengguna</th>
+            <th>Kamar</th>
+            <th>Tanggal</th>
             <th>Total</th>
             <th>Status</th>
-            {onCancel && <th className="adm-right">Action</th>}
+            {onCancel && <th className="adm-right">Aksi</th>}
           </tr>
         </thead>
         <tbody>
@@ -166,7 +166,7 @@ export function BookingsTable({ rows, onCancel }) {
                   <td>{b.room}</td>
                   <td>
                     {formatRange(b.checkIn, b.checkOut)}
-                    <span className="adm-muted"> · {nights(b.checkIn, b.checkOut)}n</span>
+                    <span className="adm-muted"> · {nights(b.checkIn, b.checkOut)} malam</span>
                   </td>
                   <td className="adm-strong">{rupiah(b.total)}</td>
                   <td>
@@ -179,7 +179,7 @@ export function BookingsTable({ rows, onCancel }) {
                     <td className="adm-right">
                       {b.status !== "cancelled" && (
                         <button type="button" className="adm-link adm-link--danger" onClick={() => onCancel(b)}>
-                          Cancel
+                          Batalkan
                         </button>
                       )}
                     </td>
@@ -190,10 +190,10 @@ export function BookingsTable({ rows, onCancel }) {
                   <tr className="adm-detail-row">
                     <td colSpan={cols}>
                       <div className="adm-detail">
-                        <div><span>Guests</span>{b.guests}</div>
-                        <div><span>Payment</span>{b.bank ? `${b.bank} · ${b.vaNumber}` : "—"}</div>
-                        <div><span>Add-ons</span>{b.addons.length ? b.addons.join(", ") : "None"}</div>
-                        <div><span>Created At</span>{formatDate(b.createdAt)}</div>
+                        <div><span>Tamu</span>{b.guests}</div>
+                        <div><span>Pembayaran</span>{b.bank ? `${b.bank} · ${b.vaNumber}` : "—"}</div>
+                        <div><span>Add-on</span>{b.addons.length ? b.addons.join(", ") : "Nggak ada"}</div>
+                        <div><span>Dibuat</span>{formatDate(b.createdAt)}</div>
                       </div>
                     </td>
                   </tr>
@@ -202,7 +202,7 @@ export function BookingsTable({ rows, onCancel }) {
             );
           })}
           {rows.length === 0 && (
-            <tr><td className="adm-empty" colSpan={cols}>No bookings found.</td></tr>
+            <tr><td className="adm-empty" colSpan={cols}>Nggak ada booking yang ketemu.</td></tr>
           )}
         </tbody>
       </table>

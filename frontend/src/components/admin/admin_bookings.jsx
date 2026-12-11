@@ -2,10 +2,10 @@ import { useState } from "react";
 import { PageHead, BookingsTable, bookingRef } from "./admin_ui.jsx";
 
 const FILTERS = [
-  ["all", "All"],
-  ["pending", "Pending"],
-  ["paid", "Paid"],
-  ["cancelled", "Cancelled"],
+  ["all", "Semua"],
+  ["pending", "Tertunda"],
+  ["paid", "Dibayar"],
+  ["cancelled", "Dibatalkan"],
 ];
 
 function AdminBookings({ data, askCancel }) {
@@ -29,9 +29,9 @@ function AdminBookings({ data, askCancel }) {
   return (
     <>
       <PageHead
-        eyebrow="Reservations"
-        title="Bookings"
-        subtitle="Every reservation made on the website. Cancelling a booking can’t be undone."
+        eyebrow="Reservasi"
+        title="Booking"
+        subtitle="Semua reservasi dari website. Booking yang dibatalin nggak bisa dikembaliin."
       />
 
       <section className="adm-card">
@@ -51,7 +51,7 @@ function AdminBookings({ data, askCancel }) {
           <input
             className="adm-input adm-search"
             type="search"
-            placeholder="Search ID, username or room"
+            placeholder="Cari ID, nama pengguna, atau kamar"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />

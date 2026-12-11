@@ -13,19 +13,19 @@ function AddonForm({ onSubmit, onClose }) {
   };
 
   return (
-    <Modal title="Add Add-on" onClose={onClose}>
+    <Modal title="Tambah Add-on" onClose={onClose}>
       <form className="adm-form" onSubmit={submit}>
         <label>
-          Name
-          <input className="adm-input" required maxLength={100} value={form.name} onChange={set("name")} placeholder="e.g. Sunset Cruise" />
+          Nama
+          <input className="adm-input" required maxLength={100} value={form.name} onChange={set("name")} placeholder="mis. Sunset Cruise" />
         </label>
         <label>
-          Price (Rp)
+          Harga (Rp)
           <input className="adm-input" required type="number" min="1" step="1000" value={form.price} onChange={set("price")} />
         </label>
         <div className="adm-modal__actions">
-          <button type="button" className="adm-btn adm-btn--ghost" onClick={onClose}>Cancel</button>
-          <button type="submit" className="adm-btn adm-btn--primary">Add add-on</button>
+          <button type="button" className="adm-btn adm-btn--ghost" onClick={onClose}>Batal</button>
+          <button type="submit" className="adm-btn adm-btn--primary">Tambah add-on</button>
         </div>
       </form>
     </Modal>
@@ -40,17 +40,17 @@ function AdminAddons({ data, run, askConfirm }) {
 
   const remove = (a) =>
     askConfirm({
-      title: `Delete ${a.name}?`,
-      message: "This add-on will be removed permanently.",
-      confirmLabel: "Delete add-on",
+      title: `Hapus ${a.name}?`,
+      message: "Add-on ini bakal dihapus permanen.",
+      confirmLabel: "Hapus add-on",
       danger: true,
       onConfirm: () => run(() => adminApi.deleteAddon(a.id)),
     });
 
   return (
     <>
-      <PageHead eyebrow="Experiences" title="Add-ons" subtitle="Extra experiences guests can add to a booking.">
-        <button type="button" className="adm-btn adm-btn--primary" onClick={() => setAdding(true)}>+ Add add-on</button>
+      <PageHead eyebrow="Pengalaman" title="Add-on" subtitle="Pengalaman tambahan buat tamu. Bisa ditambahin ke booking.">
+        <button type="button" className="adm-btn adm-btn--primary" onClick={() => setAdding(true)}>+ Tambah add-on</button>
       </PageHead>
 
       <section className="adm-card">
@@ -58,8 +58,8 @@ function AdminAddons({ data, run, askConfirm }) {
           <table className="adm-table">
             <thead>
               <tr>
-                <th>ID</th><th>Name</th><th>Price</th><th>Used in</th><th>Status</th>
-                <th className="adm-right">Actions</th>
+                <th>ID</th><th>Nama</th><th>Harga</th><th>Dipakai Di</th><th>Status</th>
+                <th className="adm-right">Aksi</th>
               </tr>
             </thead>
             <tbody>
@@ -68,25 +68,25 @@ function AdminAddons({ data, run, askConfirm }) {
                   <td className="adm-muted">{a.id}</td>
                   <td className="adm-strong">{a.name}</td>
                   <td>{rupiah(a.price)}</td>
-                  <td>{a.usedCount} bookings</td>
+                  <td>{a.usedCount} booking</td>
                   <td><Badge kind={a.status} /></td>
                   <td className="adm-right adm-actions">
                     <button type="button" className="adm-link" onClick={() => toggle(a)}>
-                      {a.status === "available" ? "Deactivate" : "Activate"}
+                      {a.status === "available" ? "Nonaktifkan" : "Aktifkan"}
                     </button>
                     <button
                       type="button"
                       className="adm-link adm-link--danger"
                       disabled={a.usedCount > 0}
-                      title={a.usedCount > 0 ? "Used in bookings. Deactivate instead." : "Delete add-on"}
+                      title={a.usedCount > 0 ? "Udah dipakai di booking. Nonaktifkan aja." : "Hapus add-on"}
                       onClick={() => remove(a)}
                     >
-                      Delete
+                      Hapus
                     </button>
                   </td>
                 </tr>
               ))}
-              {data.addons.length === 0 && <tr><td className="adm-empty" colSpan={6}>No add-ons yet.</td></tr>}
+              {data.addons.length === 0 && <tr><td className="adm-empty" colSpan={6}>Belum ada add-on.</td></tr>}
             </tbody>
           </table>
         </div>

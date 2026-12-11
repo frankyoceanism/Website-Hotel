@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef } from "react";
+import { indonesianExplanation } from "../../data/errorMessages.js";
 import "./GuestReviews.css";
 
 const CATEGORIES = [
   { key: "service", label: "Service & Staff", required: true },
   { key: "cleanliness", label: "Cleanliness", required: true },
-  { key: "dining", label: "Dining", required: false },
+  { key: "dining", label: "Dining", required: true },
   { key: "amenities", label: "Amenities", required: true },
   { key: "value", label: "Value for Money", required: true },
 ];
@@ -120,7 +121,7 @@ export default function ReviewForm({ isOpen, onClose, onSubmit, initialData, boo
         bookingId: bookingId,
         service: ratings.service,
         cleanliness: ratings.cleanliness,
-        dining: ratings.dining || null,
+        dining: ratings.dining,
         amenities: ratings.amenities,
         value: ratings.value,
         comment: comment.trim(),
@@ -167,7 +168,12 @@ export default function ReviewForm({ isOpen, onClose, onSubmit, initialData, boo
 
         <form className="rv-modal__form" onSubmit={handleSubmit} onKeyDown={handleKeyDown}>
           <div className="rv-modal__body">
-            {error && <div className="rv-modal__error" role="alert">{error}</div>}
+            {error && (
+              <div className="rv-modal__error" role="alert">
+                {error}
+                <span className="err-id-note">{indonesianExplanation(error)}</span>
+              </div>
+            )}
 
             <fieldset className="rv-form__fieldset">
               <legend className="rv-form__legend">Rate your stay</legend>
@@ -200,7 +206,7 @@ export default function ReviewForm({ isOpen, onClose, onSubmit, initialData, boo
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
                 onBlur={() => setTouched((prev) => ({ ...prev, comment: true }))}
-                placeholder="Share your experience at Gloriana..."
+                placeholder="Ceritain pengalamanmu menginap di Gloriana..."
                 rows={5}
                 disabled={loading}
                 required

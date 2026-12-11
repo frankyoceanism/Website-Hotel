@@ -12,7 +12,7 @@ const rooms = [
     category: "ROOMS",
     price: 350000,
     description:
-      "A comfortable accommodation designed for a relaxing stay, featuring a warm interior and thoughtfully selected amenities.",
+      "Kamar nyaman buat istirahat santai, interior hangat, fasilitas lengkap yang dipilih buat kenyamanan kamu.",
     size: "28 m²",
     capacity: 2,
     bedType: "Queen Bed",
@@ -25,7 +25,7 @@ const rooms = [
     category: "ROOMS",
     price: 550000,
     description:
-      "An elevated accommodation offering additional space, refined interiors, and a peaceful atmosphere.",
+      "Lebih luas, interior lebih halus, suasana lebih tenang — upgrade yang terasa bedanya.",
     size: "35 m²",
     capacity: 2,
     bedType: "King Bed",
@@ -44,7 +44,7 @@ const rooms = [
     category: "ROOMS",
     price: 950000,
     description:
-      "A spacious retreat combining premium comfort, elegant details, and carefully curated room amenities.",
+      "Lebih premium, cocok keluarga dengan ruang duduk terpisah, pas buat menginap lama atau kelompok kecil.",
     size: "42 m²",
     capacity: 3,
     bedType: "King Bed",
@@ -64,7 +64,7 @@ const rooms = [
     category: "SUITE",
     price: 1750000,
     description:
-      "A distinctive suite experience featuring generous living space, sophisticated interiors, and exclusive comforts.",
+      "Pengalaman suite yang khas: ruang tamu luas, interior canggih, kenyamanan eksklusif di setiap sudut.",
     size: "55 m²",
     capacity: 4,
     bedType: "King Bed",
@@ -85,7 +85,7 @@ const rooms = [
     category: "SUITE",
     price: 2500000,
     description:
-      "A family-friendly suite with a separate sitting area, ideal for longer stays and small groups.",
+      "Ruang yang lega, kenyamanan autentik, detail elegan, fasilitas kamar dipilih-cara-sadar biar makin nyaman.",
     size: "48 m²",
     capacity: 5,
     bedType: "King Bed + Sofa Bed",
@@ -105,7 +105,7 @@ const rooms = [
     category: "SUITE",
     price: 3500000,
     description:
-      "Our most distinguished accommodation, offering exceptional space, privacy, and an elevated residential experience.",
+      "Akomodasi paling bergengsi kami: ruang luar biasa, privasi terjaga, pengalaman menginap yang beda level.",
     size: "85 m²",
     capacity: 6,
     bedType: "King Bed",
@@ -126,7 +126,7 @@ const rooms = [
 // Tipe kamar yang dibuat admin tapi belum punya tampilan khusus di atas
 export const defaultRoomLook = {
   category: "ROOMS",
-  description: "A thoughtfully prepared room for a comfortable stay.",
+  description: "Kamar yang disiapkan dengan penuh perhatian buat istirahat yang nyaman.",
   size: "—",
   bedType: "—",
   images: ["/images/rooms/default.svg"],
