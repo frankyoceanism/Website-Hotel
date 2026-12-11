@@ -13,6 +13,7 @@ import {
   withRoomLook,
   roomLabel,
 } from "../../data/bookingservice.js";
+import { indonesianExplanation } from "../../data/errorMessages.js";
 import BookingReceiptModal from "./booking_receipt.jsx";
 import ReviewForm from "../../components/guest-reviews/ReviewForm.jsx";
 import "./booking.css";
@@ -95,7 +96,7 @@ function BookingCard({ b, now, busy, onPay, onCancel, reviewStatus, onWriteRevie
           <small>Bank transfer · {b.bank}</small>
           <p className="bk-va__label">Virtual account number</p>
           <p className="bk-va__number">{b.vaNumber}</p>
-          <p className="bk-note">Pay within {formatCountdown(left ?? 0)}. This is a simulation: press Pay to mark it as received.</p>
+          <p className="bk-note">Bayar dalam {formatCountdown(left ?? 0)} ya. Klik Pay buat bayar booking, atau Cancel kalau mau ganti rencana.</p>
           <div className="bk-actions">
             <button type="button" className="bk-btn" disabled={busy} onClick={() => onPay(b.ref)}>
               Pay
@@ -108,7 +109,7 @@ function BookingCard({ b, now, busy, onPay, onCancel, reviewStatus, onWriteRevie
       )}
 
       {status === "paid" && (
-        <p className="bk-note">Thank you. Your booking is confirmed. To change or cancel it, please contact the hotel.</p>
+        <p className="bk-note">Makasih ya! Booking kamu udah dikonfirmasi. Kalau mau ubah atau batalin, hubungi hotel langsung aja.</p>
       )}
 
       {canReview && (
@@ -289,6 +290,7 @@ function MyBookings() {
         {error && (
           <p className="bk-error" role="alert">
             {error}
+            <span className="bk-error__id">{indonesianExplanation(error)}</span>
           </p>
         )}
 
@@ -296,7 +298,7 @@ function MyBookings() {
 
         {bookings && bookings.length === 0 && (
           <p className="bk-note">
-            You have no bookings yet. <Link to="/bookings">Make a reservation</Link>
+            Kamu belum punya booking nih. <Link to="/bookings">Bikin reservasi</Link>
           </p>
         )}
 

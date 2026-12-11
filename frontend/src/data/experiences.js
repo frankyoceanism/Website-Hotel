@@ -7,7 +7,7 @@ const experiences = [
     price: 250000,
     hours: '09:00 AM – 06:00 PM',
     description:
-      'Unwind with our selection of relaxing treatments, designed to restore balance and offer a peaceful retreat from the pace of city life.',
+      'Bersantai dengan berbagai perawatan relaksasi kami, dirancang buat bersantai dan nemuin tempat istirahat yang tenang di tengah hiruk-pikuk dan panasnya Surabaya.',
   },
   {
     id: 'cultural',
@@ -17,7 +17,7 @@ const experiences = [
     price: 725000,
     hours: '10:00 AM – 06:00 PM',
     description:
-      'Discover Surabaya’s local heritage through traditional crafts, historical landmarks, and curated experiences led by local guides.',
+      'Temukan warisan lokal Surabaya lewat kerajinan tradisional, tempat bersejarah, dan pengalaman unik dibimbing pemandu lokal kami.',
   },
   {
     id: 'airport',
@@ -25,9 +25,9 @@ const experiences = [
     title: 'Airport Transfer',
     image: '/images/airport.jpg',
     price: 200000,
-    hours: '06:00 AM – 10:00 PM (Depends on your arrival)',
+    hours: '06:00 AM – 10:00 PM (Menyesuaikan kedatangan Anda)',
     description:
-      'Enjoy a convenient journey between the hotel and Juanda International Airport with our private pickup and drop-off service.',
+      'Perjalanan nyaman antara hotel dan Bandara Internasional Juanda (SUB) dengan jemput-antar pribadi kami.',
   },
   {
     id: 'culinary',
@@ -37,14 +37,14 @@ const experiences = [
     price: 460000,
     hours: '11:00 AM – 06:00 PM',
     description:
-      'Explore Surabaya’s culinary heritage through East Java traditional dishes and carefully selected local food destinations.',
+      'Jelajahi kuliner Surabaya lewat hidangan tradisional Jawa Timur dan spot makanan lokal pilihan yang cocok dan terpercaya.',
   },
 ]
 
 // Add-on baru dari admin yang belum punya tampilan khusus
 export const defaultExperienceLook = {
   image: '/images/experience-default.svg',
-  description: 'An extra experience to enrich your stay.',
+  description: 'Pengalaman tambahan buat memperkaya masa menginap kamu.',
 }
 
 export default experiences

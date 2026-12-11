@@ -25,6 +25,19 @@
   gap: 48px 40px;
 }
 
+/* Reposisi kolom baris ke-2 supaya sejajar dengan baris pertama, khusus desktop
+   (di lebar sempit, grid tetap auto-fit/collapse seperti semula via media query
+   di bawah, aturan ini tidak berlaku lagi). Urutan anak .footer__grid:
+   1=Brand 2=Rooms 3=Experience 4=Location 5=Menu 6=GuestRatings 7=Newsletter */
+@media (min-width: 769px) {
+  .footer__grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .footer__grid > *:nth-child(5) { grid-column: 2; grid-row: 2; } /* Menu -> sejajar Rooms */
+  .footer__grid > *:nth-child(6) { grid-column: 3; grid-row: 2; } /* Guest Ratings -> sejajar Experiences */
+  .footer__grid > *:nth-child(7) { grid-column: 4; grid-row: 2; } /* Newsletter -> sejajar Location */
+}
+
 /* ---------- Brand ---------- */
 
 .footer__brand {
@@ -32,6 +45,13 @@
   flex-direction: column;
   gap: 16px;
   max-width: 320px;
+}
+
+/* Logo di atas teks brand (kolom brand sudah flex column, jadi teks turun otomatis) */
+.footer__brand-logo {
+  width: 200px;
+  height: 125px;
+  object-fit: contain;
 }
 
 .footer__logo {
@@ -281,6 +301,11 @@
 
   .footer__bottom-nav {
     justify-content: center;
+  }
+
+  .footer__brand-logo {
+    width: 64px;
+    height: 64px;
   }
 }
 

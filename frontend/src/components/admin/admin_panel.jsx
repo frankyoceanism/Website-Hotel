@@ -73,16 +73,16 @@ function AdminPanel({ section }) {
     askConfirm(
       b.status === "paid"
         ? {
-            title: `Cancel paid booking ${bookingRef(b.id)}?`,
-            message: `${b.username}’s booking has already been paid. Cancelling it will also remove it from revenue. Cancel anyway?`,
-            confirmLabel: "Yes, cancel booking",
+            title: `Batalkan booking yang udah dibayar ${bookingRef(b.id)}?`,
+            message: `Booking milik ${b.username} udah dibayar. Batalkannya juga bakal kurangi pendapatan. Tetap batalkan?`,
+            confirmLabel: "Ya, batalkan booking",
             danger: true,
             onConfirm: () => run(() => adminApi.cancelBooking(b.id)),
           }
         : {
-            title: `Cancel ${bookingRef(b.id)}?`,
-            message: `${b.username}’s ${b.room} booking will be marked as cancelled.`,
-            confirmLabel: "Cancel booking",
+            title: `Batalkan ${bookingRef(b.id)}?`,
+            message: `Booking ${b.room} milik ${b.username} bakal ditandai dibatalkan.`,
+            confirmLabel: "Batalkan booking",
             danger: true,
             onConfirm: () => run(() => adminApi.cancelBooking(b.id)),
           }
@@ -98,7 +98,7 @@ function AdminPanel({ section }) {
         {loadError && (
           <div className="adm-state">
             <p>{loadError}</p>
-            <button type="button" className="adm-btn adm-btn--primary" onClick={load}>Try again</button>
+            <button type="button" className="adm-btn adm-btn--primary" onClick={load}>Coba lagi</button>
           </div>
         )}
 

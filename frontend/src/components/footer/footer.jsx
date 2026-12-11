@@ -81,7 +81,7 @@ function GuestRatingsSection() {
     return (
       <div className="footer__section footer__guest-ratings">
         <h3 className="footer__section-title">Guest Ratings</h3>
-        <p className="footer__ratings-empty">No reviews yet.</p>
+        <p className="footer__ratings-empty">Belum ada ulasan nih.</p>
         <Link to="/reviews" className="footer__link footer__ratings-link">
           Read all reviews
         </Link>
@@ -117,10 +117,11 @@ export default function Footer() {
       <div className="footer__grid">
         {/* ---------- Brand ---------- */}
         <div className="footer__brand">
+          <img src="/logo.png" alt="Gloriana" className="footer__brand-logo" />
           <div className="footer__logo">Gloriana</div>
           <p className="footer__brand-desc">
-            A luxurious retreat in the middle of Surabaya — modern comfort, local heritage,
-            and curated experiences for every stay.
+            Hotel mewah di tengah Surabaya — suasananya modern tapi tetap berasa lokal,
+            dan semua pengalaman untuk kamu kami layani.
           </p>
           <div className="footer__social">
             <a href="#" aria-label="Instagram">
@@ -226,13 +227,13 @@ export default function Footer() {
         <div className="footer__section footer__newsletter">
           <h3 className="footer__section-title">Newsletter</h3>
           <p className="footer__newsletter-desc">
-            Dapatkan info terbaru kamar dan pengalaman langsung ke email kamu.
+            Info kamar dan pengalaman terbaru langsung dikirim ke email kamu.
           </p>
           <button type="button" className="footer__btn" onClick={() => openAuth()}>
             Masuk
           </button>
           <p className="footer__newsletter-note">
-            Kami tidak akan mengirim spam. Dapat membatalkan kapan saja.
+            Tenang aja, nggak bakal spam. Kamu bisa berhenti kapan aja kok.
           </p>
         </div>
       </div>

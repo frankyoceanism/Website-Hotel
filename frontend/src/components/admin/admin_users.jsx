@@ -4,24 +4,24 @@ import { PageHead, Badge } from "./admin_ui.jsx";
 function AdminUsers({ data, meId, run, askConfirm }) {
   const remove = (u) =>
     askConfirm({
-      title: `Delete ${u.username}?`,
-      message: "This account will be removed permanently.",
-      confirmLabel: "Delete user",
+      title: `Hapus ${u.username}?`,
+      message: "Akun ini bakal dihapus permanen.",
+      confirmLabel: "Hapus pengguna",
       danger: true,
       onConfirm: () => run(() => adminApi.deleteUser(u.id)),
     });
 
   return (
     <>
-      <PageHead eyebrow="Accounts" title="Users" subtitle="Everyone with an account. Users who already have bookings can’t be deleted." />
+      <PageHead eyebrow="Akun" title="Pengguna" subtitle="Semua yang punya akun. Kalau udah punya booking, nggak bisa dihapus." />
 
       <section className="adm-card">
         <div className="adm-table-wrap">
           <table className="adm-table">
             <thead>
               <tr>
-                <th>User ID</th><th>Username</th><th>Email</th><th>Role</th><th>Bookings</th>
-                <th className="adm-right">Action</th>
+                <th>ID Pengguna</th><th>Nama Pengguna</th><th>Email</th><th>Peran</th><th>Booking</th>
+                <th className="adm-right">Aksi</th>
               </tr>
             </thead>
             <tbody>
@@ -30,7 +30,7 @@ function AdminUsers({ data, meId, run, askConfirm }) {
                   <td className="adm-muted">{u.id}</td>
                   <td className="adm-strong">
                     {u.username}
-                    {u.id === meId && <span className="adm-you">You</span>}
+                    {u.id === meId && <span className="adm-you">Anda</span>}
                   </td>
                   <td>{u.email || <span className="adm-muted">—</span>}</td>
                   <td><Badge kind={u.role} /></td>
@@ -41,16 +41,16 @@ function AdminUsers({ data, meId, run, askConfirm }) {
                         type="button"
                         className="adm-link adm-link--danger"
                         disabled={u.bookingCount > 0}
-                        title={u.bookingCount > 0 ? "Has booking history." : "Delete user"}
+                        title={u.bookingCount > 0 ? "Udah punya riwayat booking." : "Hapus pengguna"}
                         onClick={() => remove(u)}
                       >
-                        Delete
+                        Hapus
                       </button>
                     )}
                   </td>
                 </tr>
               ))}
-              {data.users.length === 0 && <tr><td className="adm-empty" colSpan={6}>No users yet.</td></tr>}
+              {data.users.length === 0 && <tr><td className="adm-empty" colSpan={6}>Belum ada pengguna.</td></tr>}
             </tbody>
           </table>
         </div>

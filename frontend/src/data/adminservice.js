@@ -1,27 +1,17 @@
-// Semua pemanggilan data untuk halaman admin ada di sini. Semuanya memakai
-// endpoint Flask /api/admin/... (hanya untuk role admin: 401 kalau belum login,
-// 403 kalau bukan admin). Booking "pending" yang lewat batas bayar otomatis
-// menjadi "cancelled" di server sebelum data dikirim.
-//
-//   GET  /api/admin/data                 -> { rooms, users, bookings, addons }
-//   POST /api/admin/rooms                { type, price, capacity }
-//   POST /api/admin/rooms/<id>/status    { status: "available" | "unavailable" }
-//   POST /api/admin/rooms/<id>/delete    (ditolak kalau ada riwayat booking)
-//   POST /api/admin/users/<id>/delete    (ditolak kalau akun sendiri atau punya booking)
-//   POST /api/admin/bookings/<id>/cancel (pending maupun paid)
-//   POST /api/admin/addons               { name, price }
-//   POST /api/admin/addons/<id>/status   { status }
-//   POST /api/admin/addons/<id>/delete   (ditolak kalau sudah dipakai di booking)
-//   Sukses: { message }. Gagal: { error } dengan kode 400/401/403/404.
 import { request } from "../api.js";
+
+function adminErrorId(message) {
+  if (!message) return "Ada yang nggak beres.";
+  return ERROR_ID_ADMIN[message] || indonesianExplanation(message);
+}
 
 async function call(url, body) {
   const res = await request(url, {
     method: body === undefined ? "GET" : "POST",
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  if (!res.ok) return { ok: false, message: res.error || "Something went wrong." };
-  return { ok: true, message: res.message || "Done.", ...res };
+  if (!res.ok) return { ok: false, message: adminErrorId(res.error) };
+  return { ...res, ok: true, message: SUCCESS_ID[res.message] || "Beres." };
 }
 
 export const adminApi = {

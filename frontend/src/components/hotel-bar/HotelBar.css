@@ -129,6 +129,21 @@
   flex-wrap: wrap;
 }
 
+/* Konten desktop (nama hotel, rating, map, telepon) — layout seperti sebelumnya */
+.hotel-bar__desktop-content {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+/* Navigasi halaman khusus mobile — disembunyikan di desktop */
+.hotel-bar__mobile-nav {
+  display: none;
+}
+
 .hotel-bar__left {
   display: flex;
   align-items: center;
@@ -157,45 +172,56 @@
   flex-shrink: 0;
 }
 
-/* Responsive */
+/* Responsive — di mobile, isi HotelBar diganti 3 tab navigasi halaman */
 @media (max-width: 768px) {
-  .hotel-bar__inner {
-    padding: 10px 5%;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
+  /* Tinggi mengikuti isi (1 baris tab), bukan tetap 72px supaya tidak overflow */
+  .hotel-bar {
+    height: auto;
+    min-height: 52px;
   }
 
-  .hotel-bar__left {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
+  /* Konten desktop (rating, map, telepon) disembunyikan khusus di mobile */
+  .hotel-bar__desktop-content {
+    display: none;
   }
 
-  .hotel-bar__name {
-    font-size: 18px;
-  }
-
-  .hb-star {
-    font-size: 14px;
-  }
-
-  .hotel-bar__rating,
-  .hotel-bar__sep,
-  .hotel-bar__reviews-link,
-  .hotel-bar__noreviews,
-  .hotel-bar__action {
-    font-size: 14px;
-  }
-
-  .hotel-bar__right {
+  .hotel-bar__mobile-nav {
+    display: flex;
     width: 100%;
-    justify-content: flex-start;
-    gap: 24px;
+    justify-content: space-around;
   }
 
-  .hotel-bar__action svg {
-    width: 18px;
-    height: 18px;
+  /* Di hero (transparan) tab tetap terlihat, mengikuti warna teks navbar transparan */
+  .hotel-bar-transparent .hotel-bar__mobile-nav {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .hotel-bar__mobile-tab {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px; /* target sentuh nyaman */
+    padding: 6px 4px;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: rgba(255, 255, 255, 0.8);
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+    transition: color 0.2s ease;
+  }
+
+  .hotel-bar__mobile-tab.is-active {
+    color: #dbc3b0;
+    border-bottom-color: #dbc3b0;
+  }
+
+  /* Mode solid (setelah scroll / halaman yang selalu solid): tab mengikuti aksen bar */
+  .hotel-bar-solid .hotel-bar__mobile-tab {
+    color: rgba(219, 195, 176, 0.75);
+  }
+
+  .hotel-bar-solid .hotel-bar__mobile-tab.is-active {
+    color: #dbc3b0;
   }
 }

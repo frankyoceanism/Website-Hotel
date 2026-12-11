@@ -12,7 +12,7 @@ function About() {
 
         {/* UBAH DESKRIPSI (LOKASI & PENGALAMAN) DI SINI */}
         <p className="about-description">
-          Located in the heart of the bustling downtown district, our sanctuary offers a perfect blend of modern luxury and local heritage. Discover world-class culinary dining, rejuvenate your mind and body at our award-winning spa, and explore the city's rich culture through our curated guided tours. Whether you are here for business or leisure, experience unparalleled comfort with breathtaking views right from your suite.
+          Lokasi Gloriana ada di tengah hiruk-pikuk Surabaya, tapi masuk ke dalam hotel rasanya langsung beda — tenang dan nyaman. Kamarnya modern, tapi tetap ada sentuhan lokalnya. Makanannya enak, spanya bikin rileks, dan ada tur kota yang udah disiapin kalau kamu mau jalan-jalan. Mau buat kerja atau liburan santai sama-sama cocok, terutama dari suite yang pemandangannya keren banget.
         </p>
         
       </div>

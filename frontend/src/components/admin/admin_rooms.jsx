@@ -17,10 +17,10 @@ function RoomForm({ types, onSubmit, onClose }) {
   };
 
   return (
-    <Modal title="Add Room" onClose={onClose}>
+    <Modal title="Tambah Kamar" onClose={onClose}>
       <form className="adm-form" onSubmit={submit}>
         <label>
-          Room type
+          Tipe kamar
           <input
             className="adm-input"
             required
@@ -28,24 +28,24 @@ function RoomForm({ types, onSubmit, onClose }) {
             list="adm-room-types"
             value={form.type}
             onChange={set("type")}
-            placeholder="e.g. Deluxe"
+            placeholder="mis. Deluxe"
           />
           <datalist id="adm-room-types">
             {types.map((t) => <option key={t} value={t} />)}
           </datalist>
-          <small className="adm-hint">Using an existing type adds one more room of that type.</small>
+          <small className="adm-hint">Pakai tipe yang udah ada, nanti tambah satu kamar tipe itu.</small>
         </label>
         <label>
-          Price per night (Rp)
+          Harga per malam (Rp)
           <input className="adm-input" required type="number" min="1" step="1000" value={form.price} onChange={set("price")} />
         </label>
         <label>
-          Capacity (guests)
+          Kapasitas (tamu)
           <input className="adm-input" required type="number" min="1" max="20" value={form.capacity} onChange={set("capacity")} />
         </label>
         <div className="adm-modal__actions">
-          <button type="button" className="adm-btn adm-btn--ghost" onClick={onClose}>Cancel</button>
-          <button type="submit" className="adm-btn adm-btn--primary">Add room</button>
+          <button type="button" className="adm-btn adm-btn--ghost" onClick={onClose}>Batal</button>
+          <button type="submit" className="adm-btn adm-btn--primary">Tambah kamar</button>
         </div>
       </form>
     </Modal>
@@ -61,9 +61,9 @@ function AdminRooms({ data, run, askConfirm }) {
 
   const remove = (room) =>
     askConfirm({
-      title: `Delete room #${room.id} (${room.type})?`,
-      message: "This room will be removed permanently.",
-      confirmLabel: "Delete room",
+      title: `Hapus kamar #${room.id} (${room.type})?`,
+      message: "Kamar ini bakal dihapus permanen.",
+      confirmLabel: "Hapus kamar",
       danger: true,
       onConfirm: () => run(() => adminApi.deleteRoom(room.id)),
     });
@@ -71,11 +71,11 @@ function AdminRooms({ data, run, askConfirm }) {
   return (
     <>
       <PageHead
-        eyebrow="Inventory"
-        title="Rooms"
-        subtitle="Each row is one physical room. Guests only choose a type, and a free room of that type is assigned automatically."
+        eyebrow="Inventaris"
+        title="Kamar"
+        subtitle="Setiap baris adalah satu kamar fisik. Tamu pilih tipe, kamar kosong tipe itu otomatis ditetapkan."
       >
-        <button type="button" className="adm-btn adm-btn--primary" onClick={() => setAdding(true)}>+ Add room</button>
+        <button type="button" className="adm-btn adm-btn--primary" onClick={() => setAdding(true)}>+ Tambah kamar</button>
       </PageHead>
 
       <section className="adm-card">
@@ -83,8 +83,8 @@ function AdminRooms({ data, run, askConfirm }) {
           <table className="adm-table">
             <thead>
               <tr>
-                <th>ID </th><th>Type</th><th>Price / night</th><th>Capacity</th><th>Bookings</th><th>Status</th>
-                <th className="adm-right">Actions</th>
+                <th>ID </th><th>Tipe</th><th>Harga / malam</th><th>Kapasitas</th><th>Booking</th><th>Status</th>
+                <th className="adm-right">Aksi</th>
               </tr>
             </thead>
             <tbody>
@@ -93,26 +93,26 @@ function AdminRooms({ data, run, askConfirm }) {
                   <td className="adm-muted">#{r.id}</td>
                   <td className="adm-strong">{r.type}</td>
                   <td>{rupiah(r.price)}</td>
-                  <td>{r.capacity} guests</td>
+                  <td>{r.capacity} tamu</td>
                   <td>{r.bookingCount}</td>
                   <td><Badge kind={r.status} /></td>
                   <td className="adm-right adm-actions">
                     <button type="button" className="adm-link" onClick={() => toggle(r)}>
-                      {r.status === "available" ? "Deactivate" : "Activate"}
+                      {r.status === "available" ? "Nonaktifkan" : "Aktifkan"}
                     </button>
                     <button
                       type="button"
                       className="adm-link adm-link--danger"
                       disabled={r.bookingCount > 0}
-                      title={r.bookingCount > 0 ? "Has booking history. Deactivate instead." : "Delete room"}
+                      title={r.bookingCount > 0 ? "Udah punya riwayat booking. Nonaktifkan aja." : "Hapus kamar"}
                       onClick={() => remove(r)}
                     >
-                      Delete
+                      Hapus
                     </button>
                   </td>
                 </tr>
               ))}
-              {data.rooms.length === 0 && <tr><td className="adm-empty" colSpan={7}>No rooms yet.</td></tr>}
+              {data.rooms.length === 0 && <tr><td className="adm-empty" colSpan={7}>Belum ada kamar.</td></tr>}
             </tbody>
           </table>
         </div>
