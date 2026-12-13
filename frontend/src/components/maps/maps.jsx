@@ -4,10 +4,8 @@ import { Plane, ChevronDown } from 'lucide-react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import './maps.css'
-
 import { HOTEL_POSITION } from '../../data/hotel.js'
 
-// Custom marker AmbaVille
 const hotelIcon = L.divIcon({
   className: 'gh__marker-wrapper',
   html: `
@@ -113,11 +111,6 @@ export default function GettingHere() {
             />
 
             <Marker position={HOTEL_POSITION} icon={hotelIcon}>
-              <Popup>
-                <strong>Gloriana</strong>
-                <br />
-                Surabaya, Indonesia
-              </Popup>
             </Marker>
           </MapContainer>
         </div>

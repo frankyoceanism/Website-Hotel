@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, forwardRef } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../../data/authcontext.jsx';
 import HotelBar from '../hotel-bar/HotelBar.jsx';
 import './navbar.css';
@@ -134,11 +134,19 @@ const Navbar = forwardRef(({ solid = false, variant = 'default' }, ref) => {
         )}
 
         <div className="nav-actions">
-          {!isAdminBar && showSolid && (
+          {!isAdminBar && (
             <>
-              <Link to="/">Overview</Link>
-              <Link to="/rooms">Accommodations</Link>
-              <Link to="/experiences">Experiences</Link>
+              <NavLink to="/" end>
+                Overview
+              </NavLink>
+
+              <NavLink to="/rooms">
+                Accommodations
+              </NavLink>
+
+              <NavLink to="/experiences">
+                Experiences
+              </NavLink>
             </>
           )}
 
@@ -173,9 +181,15 @@ const Navbar = forwardRef(({ solid = false, variant = 'default' }, ref) => {
                       </Link>
                     )
                   ) : (
-                    <Link to="/my-bookings" role="menuitem" onClick={() => setMenuOpen(false)}>
-                      Your Bookings
-                    </Link>
+                    <>
+                      <Link to="/bookings" role="menuitem" onClick={() => setMenuOpen(false)}>
+                        Make a Reservation
+                      </Link>
+
+                      <Link to="/my-bookings" role="menuitem" onClick={() => setMenuOpen(false)}>
+                        Your Bookings
+                      </Link>
+                    </> 
                   )}
 
                   <button type="button" role="menuitem" onClick={handleLogout}>

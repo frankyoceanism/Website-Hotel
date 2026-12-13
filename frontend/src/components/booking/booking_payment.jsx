@@ -1,10 +1,13 @@
 import BookingSummary from "./booking_sum.jsx";
 
 // Logo sementara berupa teks. Ganti dengan <img> kalau file logo sudah ada.
+
+const photos = (slug) => [`/images/${slug}.webp`];
+
 const BANKS = [
-  { id: "BCA", label: "BCA" },
-  { id: "MANDIRI", label: "mandiri" },
-  { id: "BNI", label: "BNI" },
+  { id: "BCA", foto: photos("bca") },
+  { id: "MANDIRI", foto: photos("mandiri") },
+  { id: "BNI", foto: photos("bni") },
 ];
 
 function PaymentStep({ summary, busy, onBank, onConfirm }) {
@@ -23,8 +26,11 @@ function PaymentStep({ summary, busy, onBank, onConfirm }) {
               onClick={() => onBank(b.id)}
               aria-pressed={summary.bank === b.id}
             >
-              <span className="bk-bank__dot" />
-              {b.label}
+              <img
+                src={b.foto}
+                alt={`${b.id} bank logo`}
+                loading="lazy"
+              />
             </button>
           ))}
         </div>

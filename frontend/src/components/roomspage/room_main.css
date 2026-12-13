@@ -65,7 +65,10 @@
   font-size: 0.9rem;
   line-height: 1.8;
   color: var(--muted);
-  text-align: left;
+}
+
+.amenity-item:nth-child(odd) {
+  text-align: right;
 }
 
 .amenity-item:nth-child(even) {

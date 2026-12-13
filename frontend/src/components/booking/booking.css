@@ -213,6 +213,14 @@
   background: #fff; border: 1px solid #cfcfd8; font-size: 24px; font-weight: 700; color: #555;
   transition: border-color 0.25s ease, background-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
 }
+
+/* Tambahan: logo bank di dalam tombol */
+.bk-bank img {
+  max-width: 70%;
+  max-height: 60%;
+  object-fit: contain;
+  pointer-events: none; /* biar klik tetap kena tombolnya, bukan gambarnya */
+}
 .bk-bank:hover { border-color: var(--tan); transform: translateY(-2px); }
 .bk-bank.is-on { box-shadow: 0 0 0 3px rgba(171, 143, 118, 0.12); }
 .bk-bank--bca { font-style: italic; }

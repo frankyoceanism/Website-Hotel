@@ -72,8 +72,8 @@ function AdminRooms({ data, run, askConfirm }) {
     <>
       <PageHead
         eyebrow="Inventaris"
-        title="Kamar"
-        subtitle="Setiap baris adalah satu kamar fisik. Tamu pilih tipe, kamar kosong tipe itu otomatis ditetapkan."
+        title="Tipe Kamar"
+        subtitle="Setiap baris adalah satu tipe kamar."
       >
         <button type="button" className="adm-btn adm-btn--primary" onClick={() => setAdding(true)}>+ Tambah kamar</button>
       </PageHead>

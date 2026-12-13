@@ -10,7 +10,7 @@
   padding: 20px 5%;
   min-height: 82px;
   box-sizing: border-box;
-  z-index: 999;
+  z-index: 2000;
 
   transition:
     background-color 0.3s ease,
@@ -320,30 +320,35 @@
    NAVIGATION LINKS
 ================================ */
 
-.nav-actions a {
+.nav-actions > a {
   position: relative;
-  transition:
-    color 0.3s ease,
-    opacity 0.3s ease;
+  transition: color 0.3s ease;
 }
 
 /* Underline animation */
-.nav-actions a::after {
+.nav-actions > a::after {
   content: "";
   position: absolute;
   left: 0;
   bottom: -6px;
   width: 100%;
-  height: 1px;
+  height: 2px;
   background-color: #a98b73;
+
   transform: scaleX(0);
-  transform-origin: right;
+  transform-origin: left;
   transition: transform 0.3s ease;
 }
 
-.nav-actions a:hover::after {
+/* Hover animation */
+.nav-actions > a:hover::after {
   transform: scaleX(1);
-  transform-origin: left;
+}
+
+/* Active page */
+.nav-actions > a.active::after,
+.nav-actions > a[aria-current="page"]::after {
+  transform: scaleX(1);
 }
 
 /* ==============================
@@ -360,14 +365,6 @@
     box-shadow 0.25s ease;
 }
 
-.btn-text:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 5px 15px rgba(169, 139, 115, 0.2);
-}
-
-.btn-text:active {
-  transform: translateY(0) scale(0.97);
-}
 
 /* ==============================
    PROFILE AVATAR

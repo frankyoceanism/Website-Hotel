@@ -12,7 +12,11 @@ function About() {
 
         {/* UBAH DESKRIPSI (LOKASI & PENGALAMAN) DI SINI */}
         <p className="about-description">
-          Lokasi Gloriana ada di tengah hiruk-pikuk Surabaya, tapi masuk ke dalam hotel rasanya langsung beda — tenang dan nyaman. Kamarnya modern, tapi tetap ada sentuhan lokalnya. Makanannya enak, spanya bikin rileks, dan ada tur kota yang udah disiapin kalau kamu mau jalan-jalan. Mau buat kerja atau liburan santai sama-sama cocok, terutama dari suite yang pemandangannya keren banget.
+          Terletak di tengah dinamika Kota Surabaya, 
+          Gloriana menghadirkan suasana yang tenang dan nyaman, 
+          jauh dari hiruk-pikuk perkotaan. Setiap kamar dirancang dengan sentuhan modern yang berpadu harmonis dengan unsur lokal. 
+          Nikmati pengalaman bersantap yang istimewa, relaksasi melalui layanan spa, hingga pilihan tur kota yang telah disiapkan untuk menemani perjalanan Anda. 
+          Baik untuk keperluan bisnis maupun liburan, Gloriana menawarkan pengalaman menginap yang berkesan, terutama melalui pilihan suite dengan panorama kota yang memukau.
         </p>
         
       </div>

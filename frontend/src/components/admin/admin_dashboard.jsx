@@ -41,7 +41,7 @@ function Dashboard({ data, me, goTo, askCancel }) {
     <>
       <PageHead
         eyebrow="Ringkasan operasional"
-        title="Dasbor"
+        title="Dashboard"
         subtitle={`Welcome back, ${me}. Ini sekilas operasional hari ini.`}
       />
 

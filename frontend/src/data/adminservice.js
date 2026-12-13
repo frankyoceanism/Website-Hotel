@@ -1,8 +1,8 @@
 import { request } from "../api.js";
 
 function adminErrorId(message) {
-  if (!message) return "Ada yang nggak beres.";
-  return ERROR_ID_ADMIN[message] || indonesianExplanation(message);
+    if (!message) return "Ada yang nggak beres.";
+    return message;
 }
 
 async function call(url, body) {
@@ -11,7 +11,7 @@ async function call(url, body) {
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (!res.ok) return { ok: false, message: adminErrorId(res.error) };
-  return { ...res, ok: true, message: SUCCESS_ID[res.message] || "Beres." };
+  return { ...res, ok: true, message: res.message || "Beres." };
 }
 
 export const adminApi = {

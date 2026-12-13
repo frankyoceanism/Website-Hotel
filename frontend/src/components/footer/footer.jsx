@@ -241,7 +241,7 @@ export default function Footer() {
       {/* ---------- Bottom bar ---------- */}
       <div className="footer__bottom">
         <div className="footer__bottom-left">
-          &copy; {year} Gloriana Hotel. All rights reserved.
+          &copy; {year} Gloriana Hotel Surabaya.
         </div>
       </div>
     </footer>

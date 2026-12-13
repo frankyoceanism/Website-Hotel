@@ -117,7 +117,7 @@ export default function Accommodations() {
       </div>
 
       <Link to="/rooms" className="acc_rooms">
-        DISCOVER MORE
+        BROWSE ROOMS
       </Link>
     </section>
   );
