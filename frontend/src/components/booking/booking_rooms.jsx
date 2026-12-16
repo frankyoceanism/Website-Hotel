@@ -28,9 +28,13 @@ function RoomImages({ images = [], alt }) {
 function RoomStep({ rooms, guests, roomSelections, onChange, onContinue }) {
   const [detailRoom, setDetailRoom] = useState(null);
 
-  const totalRooms = Object.values(roomSelections).reduce((sum, qty) => sum + qty, 0);
+  const totalRooms = Object.values(roomSelections).reduce(
+    (sum, qty) => sum + (Number.isFinite(Number(qty)) ? Math.max(0, Number(qty)) : 0),
+    0
+  );
   const combinedCapacity = rooms.reduce((sum, room) => {
-    const qty = roomSelections[room.name] || 0;
+    const rawQty = Number(roomSelections[room.name]);
+    const qty = Number.isFinite(rawQty) ? Math.max(0, rawQty) : 0;
     return sum + qty * room.capacity;
   }, 0);
 
@@ -39,7 +43,10 @@ function RoomStep({ rooms, guests, roomSelections, onChange, onContinue }) {
     const newQty = Math.max(0, current + delta);
     const available = room.availableStock || 0;
     const clamped = Math.min(newQty, available);
-    onChange({ ...roomSelections, [roomName]: clamped > 0 ? clamped : undefined });
+    const nextSelections = { ...roomSelections };
+    if (clamped > 0) nextSelections[roomName] = clamped;
+    else delete nextSelections[roomName];
+    onChange(nextSelections);
   };
 
   const canContinue = totalRooms > 0 && combinedCapacity >= guests;
@@ -49,7 +56,7 @@ function RoomStep({ rooms, guests, roomSelections, onChange, onContinue }) {
       <h2 className="bk-title">Select your accommodations</h2>
       {rooms.length === 0 && (
         <p className="bk-note">
-          Nggak ada kamar yang tersedia untuk tanggal dan jumlah tamu ini. Coba tanggal lain.
+          Nggak ada tipe kamar aktif untuk tanggal ini. Coba tanggal lain.
         </p>
       )}
       <div className="bk-rooms">

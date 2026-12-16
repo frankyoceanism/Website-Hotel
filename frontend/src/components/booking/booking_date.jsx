@@ -100,26 +100,23 @@ function DateStep({ checkIn, checkOut, guests, busy, onChange, onSearch }) {
           </div>
         </div>
 
-        <select
+        <input
           className="bk-select"
+          type="text"
+          inputMode="numeric"
           value={guests}
-          onChange={(e) => onChange({ guests: Number(e.target.value) })}
+          onChange={(e) => {
+            const digits = e.target.value.replace(/\D/g, "").slice(0, 2);
+            onChange({ guests: digits ? Math.min(20, Number(digits)) : "" });
+          }}
           aria-label="Number of guests"
-        >
-          {[...Array(20)].map((_, i) => {
-            const n = i + 1;
-            return (
-              <option key={n} value={n}>
-                {n} Guest{n > 1 ? "s" : ""}
-              </option>
-            );
-          })}
-        </select>
+          placeholder="Number of guests (1–20)"
+        />
 
         <button
           type="button"
           className="bk-btn bk-btn--outline"
-          disabled={!checkIn || !checkOut || busy}
+          disabled={!checkIn || !checkOut || !Number.isInteger(Number(guests)) || Number(guests) < 1 || Number(guests) > 20 || busy}
           onClick={onSearch}
         >
           {busy ? "Searching…" : "Search availability"}

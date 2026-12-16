@@ -1,8 +1,7 @@
 -- ============================================================================
--- MIGRATION 02: Room Inventory + Booking Visibility
+-- MIGRATION 02: Room Inventory + Multi-Room Booking
 -- Reviewable SQL - Backup database before running!
 -- Rollback: DROP TABLE booking_rooms; ALTER TABLE rooms DROP COLUMN jumlah_kamar;
---           ALTER TABLE bookings DROP COLUMN visible;
 -- ============================================================================
 
 -- 1. Add jumlah_kamar to rooms (type-level inventory)
@@ -52,16 +51,12 @@ ALTER TABLE `bookings`
     ADD COLUMN `confirmed_at` TIMESTAMP NULL DEFAULT NULL AFTER `status`,
     ADD COLUMN `verified_at` TIMESTAMP NULL DEFAULT NULL AFTER `confirmed_at`;
 
--- 5. Add visible column to bookings (admin/owner toggle for display)
-ALTER TABLE `bookings`
-    ADD COLUMN `visible` TINYINT(1) NOT NULL DEFAULT 1 AFTER `verified_at`;
-
--- 6. Normalize status values
+-- 5. Normalize status values
 UPDATE `bookings` SET `status` = 'Menunggu Pembayaran' WHERE `status` = 'Menunggu';
 UPDATE `bookings` SET `status` = 'Lunas' WHERE `status` = 'lunas';
 UPDATE `bookings` SET `status` = 'Batal' WHERE `status` = 'batal';
 
--- 7. Ensure status default is 'Menunggu Pembayaran'
+-- 6. Ensure status default is 'Menunggu Pembayaran'
 ALTER TABLE `bookings` ALTER COLUMN `status` SET DEFAULT 'Menunggu Pembayaran';
 
 -- ============================================================================
@@ -69,4 +64,4 @@ ALTER TABLE `bookings` ALTER COLUMN `status` SET DEFAULT 'Menunggu Pembayaran';
 -- ============================================================================
 -- SELECT * FROM rooms;
 -- SELECT * FROM booking_rooms;
--- SELECT id_booking, status, visible, confirmed_at, verified_at FROM bookings;
+-- SELECT id_booking, status, confirmed_at, verified_at FROM bookings;

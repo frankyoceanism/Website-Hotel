@@ -14,13 +14,13 @@ function Bookings() {
 
     if (!user) {
       navigate("/", { replace: true });
-    } else if (user.role === "admin") {
+    } else if (user.role === "admin" || user.role === "owner") {
       navigate("/admin", { replace: true });
     }
   }, [user, loading, navigate]);
 
   // Jangan tampilkan form booking sebelum status login jelas
-  if (loading || !user || user.role === "admin") return null;
+  if (loading || !user || user.role === "admin" || user.role === "owner") return null;
 
   return (
     <>

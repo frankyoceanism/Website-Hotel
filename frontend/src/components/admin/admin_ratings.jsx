@@ -35,8 +35,7 @@ function RatingCats({ ratings }) {
   );
 }
 
-// Dashboard Ratings: semua review tamu, termasuk yang overall-nya di bawah 3.0
-// (tersembunyi dari publik). Data diambil dari endpoint khusus Admin/Owner.
+// Dashboard ratings: all reviews and moderation actions are provided by admin API.
 function AdminRatings() {
   const [filter, setFilter] = useState("all");
   const [sort, setSort] = useState("newest");
@@ -48,6 +47,8 @@ function AdminRatings() {
   const [loading, setLoading] = useState(true);
   const [fetching, setFetching] = useState(false);
   const [error, setError] = useState("");
+  const [savingId, setSavingId] = useState(null);
+  const [replyDrafts, setReplyDrafts] = useState({});
 
   useEffect(() => {
     let batal = false;
@@ -86,9 +87,20 @@ function AdminRatings() {
     setPage(1);
   };
 
+  const moderate = async (review, patch) => {
+    setSavingId(review.id);
+    const res = await adminApi.updateAdminReview(review.id, patch);
+    setSavingId(null);
+    if (!res.ok) {
+      setError(res.message || "Gagal memperbarui review.");
+      return;
+    }
+    setReloadKey((key) => key + 1);
+  };
+
   const subtitle = counts
-    ? `Review ber-overall di bawah 3.0 disembunyikan dari publik. Saat ini ${counts.visible} tampil · ${counts.hidden} tersembunyi.`
-    : "Semua review tamu, termasuk yang disembunyikan dari publik karena overall di bawah 3.0.";
+    ? `Atur visibilitas dan balasan ulasan. Semua rating tetap masuk ke overall. Saat ini ${counts.visible} tampil · ${counts.hidden} tersembunyi.`
+    : "Lihat dan atur visibilitas ulasan tamu.";
 
   return (
     <>
@@ -135,7 +147,7 @@ function AdminRatings() {
                     <th>Overall</th>
                     <th>Kategori</th>
                     <th>Komentar</th>
-                    <th>Status</th>
+                    <th>Moderasi</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -145,8 +157,36 @@ function AdminRatings() {
                       <td>{formatDate(r.createdAt ? new Date(r.createdAt).getTime() : null)}</td>
                       <td className="adm-strong">{Number(r.overall).toFixed(1)}</td>
                       <td><RatingCats ratings={r.ratings} /></td>
-                      <td className="adm-comment">{r.comment || "—"}</td>
-                      <td><Badge kind={r.visible ? "visible" : "hidden"} /></td>
+                      <td className="adm-comment">
+                        <p>{r.comment || "—"}</p>
+                        <textarea
+                          className="adm-input adm-review-reply"
+                          aria-label={`Balasan admin untuk ${r.username}`}
+                          placeholder="Tulis balasan untuk ulasan ini"
+                          maxLength={2000}
+                          value={replyDrafts[r.id] ?? r.adminReply ?? ""}
+                          onChange={(event) => setReplyDrafts((drafts) => ({ ...drafts, [r.id]: event.target.value }))}
+                        />
+                        <button
+                          type="button"
+                          className="adm-link"
+                          disabled={savingId === r.id}
+                          onClick={() => moderate(r, { adminReply: replyDrafts[r.id] ?? r.adminReply ?? "" })}
+                        >
+                          Simpan balasan
+                        </button>
+                      </td>
+                      <td>
+                        <Badge kind={r.visible ? "visible" : "hidden"} />
+                        <button
+                          type="button"
+                          className="adm-link adm-review-visibility"
+                          disabled={savingId === r.id}
+                          onClick={() => moderate(r, { visible: !r.visible })}
+                        >
+                          {r.visible ? "Sembunyikan" : "Tampilkan"}
+                        </button>
+                      </td>
                     </tr>
                   ))}
                   {reviews.length === 0 && (

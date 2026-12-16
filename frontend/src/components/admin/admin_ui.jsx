@@ -126,44 +126,11 @@ export function formatDate(ms) {
 }
 
 // Klik ID booking untuk membuka rincian (tamu, pembayaran, add-on, kamar yang terpilih otomatis)
-export function BookingsTable({ rows, onCancel, onVerify, onReject, onToggleVisibility }) {
+export function BookingsTable({ rows, onCancel, onVerify, onReject }) {
   const [openId, setOpenId] = useState(null);
-  const [verifyModal, setVerifyModal] = useState(null);
-  const [rejectModal, setRejectModal] = useState(null);
   const now = useNow(30000);
   const actionCols = (onCancel || onVerify || onReject) ? 1 : 0;
-  const cols = 7 + actionCols; // 7 base columns + optional action column
-
-  const openVerifyModal = (booking) => setVerifyModal(booking);
-  const closeVerifyModal = () => setVerifyModal(null);
-  const openRejectModal = (booking) => setRejectModal(booking);
-  const closeRejectModal = () => setRejectModal(null);
-
-  const handleVerify = async (booking) => {
-    try {
-      await onVerify(booking.id);
-      closeVerifyModal();
-    } catch (e) {
-      console.error("Verify failed:", e);
-    }
-  };
-
-  const handleReject = async (booking) => {
-    try {
-      await onReject(booking.id);
-      closeRejectModal();
-    } catch (e) {
-      console.error("Reject failed:", e);
-    }
-  };
-
-  const handleToggleVisibility = async (booking) => {
-    try {
-      await onToggleVisibility(booking.id, !booking.visible);
-    } catch (e) {
-      console.error("Toggle visibility failed:", e);
-    }
-  };
+  const cols = 6 + actionCols; // 6 base columns + optional action column
 
   return (
     <div className="adm-table-wrap">
@@ -176,7 +143,6 @@ export function BookingsTable({ rows, onCancel, onVerify, onReject, onToggleVisi
             <th>Tanggal</th>
             <th>Total</th>
             <th>Status</th>
-            <th>Tampil</th>
             {actionCols && <th className="adm-right">Aksi</th>}
           </tr>
         </thead>
@@ -213,19 +179,6 @@ export function BookingsTable({ rows, onCancel, onVerify, onReject, onToggleVisi
                       <span className="adm-muted adm-left">{remaining(b.expiresAt, now)}</span>
                     )}
                   </td>
-                  <td>
-                    <Badge kind={b.visible ? "visible" : "hidden"} />
-                    {onToggleVisibility && (
-                      <button
-                        type="button"
-                        className="adm-link"
-                        onClick={() => handleToggleVisibility(b)}
-                        title={b.visible ? "Sembunyikan booking" : "Tampilkan booking"}
-                      >
-                        {b.visible ? "Sembunyikan" : "Tampilkan"}
-                      </button>
-                    )}
-                  </td>
                   {actionCols && (
                     <td className="adm-right">
                       {b.status !== "cancelled" && b.status !== "paid" && !isPendingVerification && onCancel && (
@@ -234,12 +187,12 @@ export function BookingsTable({ rows, onCancel, onVerify, onReject, onToggleVisi
                         </button>
                       )}
                       {isPendingVerification && onVerify && (
-                        <button type="button" className="adm-link" onClick={() => openVerifyModal(b)}>
+                        <button type="button" className="adm-link" onClick={() => onVerify(b)}>
                           Verifikasi
                         </button>
                       )}
                       {isPendingVerification && onReject && (
-                        <button type="button" className="adm-link adm-link--danger" onClick={() => openRejectModal(b)}>
+                        <button type="button" className="adm-link adm-link--danger" onClick={() => onReject(b)}>
                           Tolak
                         </button>
                       )}
@@ -262,27 +215,6 @@ export function BookingsTable({ rows, onCancel, onVerify, onReject, onToggleVisi
                   </tr>
                 )}
 
-                {verifyModal && verifyModal.id === b.id && (
-                  <ConfirmDialog
-                    title="Verifikasi Pembayaran"
-                    message={`Yakin ingin memverifikasi booking ${bookingRef(b.id)} dari ${b.username}? Status akan berubah ke Lunas.`}
-                    confirmLabel="Verifikasi"
-                    danger={false}
-                    onConfirm={() => handleVerify(verifyModal)}
-                    onCancel={closeVerifyModal}
-                  />
-                )}
-
-                {rejectModal && rejectModal.id === b.id && (
-                  <ConfirmDialog
-                    title="Tolak Pembayaran"
-                    message={`Yakin ingin menolak booking ${bookingRef(b.id)} dari ${b.username}? Status akan berubah ke Dibatalkan dan inventaris dilepas.`}
-                    confirmLabel="Tolak"
-                    danger={true}
-                    onConfirm={() => handleReject(rejectModal)}
-                    onCancel={closeRejectModal}
-                  />
-                )}
               </Fragment>
             );
           })}

@@ -86,6 +86,12 @@ function ReviewCard({ review }) {
         ))}
       </div>
       <p className="rv-review__comment">{review.comment}</p>
+      {review.adminReply && (
+        <div className="rv-review__reply">
+          <strong>Balasan Gloriana</strong>
+          <p>{review.adminReply}</p>
+        </div>
+      )}
     </article>
   );
 }

@@ -28,13 +28,13 @@ export const adminApi = {
   cancelBooking: (id) => call(`/api/admin/bookings/${id}/cancel`, {}),
   verifyBooking: (id) => call(`/api/admin/bookings/${id}/verify`, {}),
   rejectBooking: (id) => call(`/api/admin/bookings/${id}/reject`, {}),
-  setBookingVisibility: (id, visible) => call(`/api/admin/bookings/${id}/visibility`, { visible }),
   async getAdminReviews(params = {}) {
     const qs = new URLSearchParams(params).toString();
     const r = await call(`/api/admin/reviews${qs ? `?${qs}` : ""}`);
     if (!r.ok) return r;
     return { ok: true, reviews: r.reviews, pagination: r.pagination, counts: r.counts };
   },
+  updateAdminReview: (id, body) => call(`/api/admin/reviews/${id}`, body, "PUT"),
   addAddon: (b) => call("/api/admin/addons", b),
   setAddonStatus: (id, status) => call(`/api/admin/addons/${id}/status`, { status }),
   deleteAddon: (id) => call(`/api/admin/addons/${id}/delete`, {}),

@@ -39,7 +39,7 @@ function RoomShowcase() {
 
     if (!user) {
       openAuth("/bookings"); // login dulu, setelah berhasil langsung ke booking
-    } else if (user.role === "admin") {
+    } else if (user.role === "admin" || user.role === "owner") {
       navigate("/admin");
     } else {
       navigate("/bookings");

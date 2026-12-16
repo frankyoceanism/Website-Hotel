@@ -22,7 +22,7 @@ export default function ExperiencesPage() {
     if (loading) return
     if (!user) {
       openAuth('/bookings')
-    } else if (user.role === 'admin') {
+    } else if (user.role === 'admin' || user.role === 'owner') {
       navigate('/admin')
     } else {
       navigate('/bookings')

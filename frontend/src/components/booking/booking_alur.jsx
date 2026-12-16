@@ -71,8 +71,10 @@ function Booking() {
       let hasChanges = false;
       Object.entries(data.roomSelections).forEach(([name, qty]) => {
         const room = list.find((r) => r.name === name);
-        if (room && room.availableStock >= qty) {
-          validSelections[name] = qty;
+        const quantity = Number(qty);
+        if (room && room.availableStock > 0 && Number.isFinite(quantity) && quantity > 0) {
+          validSelections[name] = Math.min(quantity, room.availableStock);
+          if (validSelections[name] !== qty) hasChanges = true;
         } else {
           hasChanges = true;
         }
@@ -111,9 +113,10 @@ function Booking() {
   // Calculate room totals from roomSelections
   const roomDetails = [];
   let roomTotal = 0;
-  Object.entries(data.roomSelections).forEach(([name, qty]) => {
+  Object.entries(data.roomSelections).forEach(([name, rawQty]) => {
+    const qty = Number(rawQty);
     const room = rooms.find((r) => r.name === name);
-    if (room && qty > 0) {
+    if (room && Number.isFinite(qty) && qty > 0) {
       const subtotal = room.price * qty * nights;
       roomDetails.push({ name, qty, price: room.price, capacity: room.capacity, subtotal });
       roomTotal += subtotal;
@@ -139,7 +142,9 @@ function Booking() {
         checkIn: data.checkIn,
         checkOut: data.checkOut,
         guests: data.guests,
-        roomSelections: Object.entries(data.roomSelections).map(([type, qty]) => ({ type, qty })),
+        roomSelections: Object.entries(data.roomSelections)
+          .map(([type, qty]) => ({ type, qty: Number(qty) }))
+          .filter((selection) => Number.isInteger(selection.qty) && selection.qty > 0),
         addonIds: data.addonIds,
         bank: data.bank,
       });

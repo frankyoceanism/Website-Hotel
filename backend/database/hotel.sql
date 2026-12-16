@@ -64,25 +64,24 @@ CREATE TABLE `bookings` (
   `expires_at` datetime DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   `confirmed_at` datetime DEFAULT NULL,
-  `verified_at` datetime DEFAULT NULL,
-  `visible` tinyint(1) NOT NULL DEFAULT 1
+  `verified_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data untuk tabel `bookings`
 --
 
-INSERT INTO `bookings` (`id_booking`, `id_user`, `id_room`, `tanggal_checkin`, `tanggal_checkout`, `total_harga`, `status`, `jumlah_tamu`, `bank`, `va_number`, `expires_at`, `created_at`, `confirmed_at`, `verified_at`, `visible`) VALUES
-(39, 107, 9, '2026-12-01', '2026-12-02', 3125000, 'Batal', 3, 'BNI', '8077 7816 5540 6988', '2026-11-23 09:16:33', '2026-12-01 05:37:14', NULL, NULL, 1),
-(40, 107, 7, '2026-12-08', '2026-12-10', 1900000, 'Lunas', 2, 'MANDIRI', '8077 3391 9048 5780', '2026-11-23 09:29:30', '2026-12-01 05:37:14', NULL, '2026-12-01 05:37:14', 1),
-(41, 108, 10, '2026-12-30', '2027-01-02', 11425000, 'Batal', 6, 'MANDIRI', '8077 4023 6052 3705', '2026-11-24 16:33:56', '2026-12-01 05:37:14', NULL, NULL, 1),
-(42, 109, 7, '2026-12-01', '2026-12-03', 5460000, 'Lunas', 2, 'MANDIRI', '8077 0944 0487 9702', '2026-11-25 03:23:27', '2026-12-01 05:37:14', NULL, '2026-12-01 05:37:14', 1),
-(43, 107, 5, '2026-12-15', '2026-12-16', 600000, 'Lunas', 2, 'BNI', '8077 5869 8304 1642', '2026-11-25 04:00:31', '2026-12-01 05:37:14', NULL, '2026-12-01 05:37:14', 1),
-(44, 109, 8, '2026-12-09', '2026-12-12', 3050000, 'Lunas', 1, 'BNI', '8077 8405 2903 0416', '2026-11-25 04:02:50', '2026-12-01 05:37:14', NULL, '2026-12-01 05:37:14', 1),
-(45, 110, 10, '2026-12-31', '2027-01-02', 8635000, 'Lunas', 2, 'BCA', '8077 9904 9881 5135', '2026-11-26 03:54:31', '2026-12-01 05:37:14', NULL, '2026-12-01 05:37:14', 1),
-(46, 107, 9, '2026-12-01', '2026-12-02', 2475000, 'Lunas', 2, 'MANDIRI', '8077 4359 6593 5529', '2026-11-30 04:20:13', '2026-12-01 05:37:14', NULL, '2026-12-01 05:37:14', 1),
-(47, 107, 7, '2026-12-16', '2026-12-17', 2750000, 'Lunas', 2, 'BNI', '8077 7024 9054 9958', '2026-11-30 04:24:32', '2026-12-01 05:37:14', NULL, '2026-12-01 05:37:14', 1),
-(48, 107, 6, '2026-12-15', '2026-12-18', 2375000, 'Lunas', 2, 'BCA', '8077 3940 4254 1415', '2026-11-30 04:25:36', '2026-12-01 05:37:14', NULL, '2026-12-01 05:37:14', 1);
+INSERT INTO `bookings` (`id_booking`, `id_user`, `id_room`, `tanggal_checkin`, `tanggal_checkout`, `total_harga`, `status`, `jumlah_tamu`, `bank`, `va_number`, `expires_at`, `created_at`, `confirmed_at`, `verified_at`) VALUES
+(39, 107, 9, '2026-12-01', '2026-12-02', 3125000, 'Batal', 3, 'BNI', '8077 7816 5540 6988', '2026-11-23 09:16:33', '2026-12-01 05:37:14', NULL, NULL),
+(40, 107, 7, '2026-12-08', '2026-12-10', 1900000, 'Lunas', 2, 'MANDIRI', '8077 3391 9048 5780', '2026-11-23 09:29:30', '2026-12-01 05:37:14', NULL, '2026-12-01 05:37:14'),
+(41, 108, 10, '2026-12-30', '2027-01-02', 11425000, 'Batal', 6, 'MANDIRI', '8077 4023 6052 3705', '2026-11-24 16:33:56', '2026-12-01 05:37:14', NULL, NULL),
+(42, 109, 7, '2026-12-01', '2026-12-03', 5460000, 'Lunas', 2, 'MANDIRI', '8077 0944 0487 9702', '2026-11-25 03:23:27', '2026-12-01 05:37:14', NULL, '2026-12-01 05:37:14'),
+(43, 107, 5, '2026-12-15', '2026-12-16', 600000, 'Lunas', 2, 'BNI', '8077 5869 8304 1642', '2026-11-25 04:00:31', '2026-12-01 05:37:14', NULL, '2026-12-01 05:37:14'),
+(44, 109, 8, '2026-12-09', '2026-12-12', 3050000, 'Lunas', 1, 'BNI', '8077 8405 2903 0416', '2026-11-25 04:02:50', '2026-12-01 05:37:14', NULL, '2026-12-01 05:37:14'),
+(45, 110, 10, '2026-12-31', '2027-01-02', 8635000, 'Lunas', 2, 'BCA', '8077 9904 9881 5135', '2026-11-26 03:54:31', '2026-12-01 05:37:14', NULL, '2026-12-01 05:37:14'),
+(46, 107, 9, '2026-12-01', '2026-12-02', 2475000, 'Lunas', 2, 'MANDIRI', '8077 4359 6593 5529', '2026-11-30 04:20:13', '2026-12-01 05:37:14', NULL, '2026-12-01 05:37:14'),
+(47, 107, 7, '2026-12-16', '2026-12-17', 2750000, 'Lunas', 2, 'BNI', '8077 7024 9054 9958', '2026-11-30 04:24:32', '2026-12-01 05:37:14', NULL, '2026-12-01 05:37:14'),
+(48, 107, 6, '2026-12-15', '2026-12-18', 2375000, 'Lunas', 2, 'BCA', '8077 3940 4254 1415', '2026-11-30 04:25:36', '2026-12-01 05:37:14', NULL, '2026-12-01 05:37:14');
 
 -- --------------------------------------------------------
 
@@ -148,6 +147,8 @@ CREATE TABLE `reviews` (
   `amenities_rating` tinyint(4) NOT NULL CHECK (`amenities_rating` between 1 and 5),
   `value_rating` tinyint(4) NOT NULL CHECK (`value_rating` between 1 and 5),
   `komentar` text NOT NULL,
+  `visible` tinyint(1) NOT NULL DEFAULT 1,
+  `admin_reply` text DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -156,9 +157,9 @@ CREATE TABLE `reviews` (
 -- Dumping data untuk tabel `reviews`
 --
 
-INSERT INTO `reviews` (`id_review`, `id_booking`, `id_user`, `service_rating`, `cleanliness_rating`, `dining_rating`, `amenities_rating`, `value_rating`, `komentar`, `created_at`, `updated_at`) VALUES
-(3, 46, 107, 5, 5, 5, 5, 5, 'cool', '2026-12-04 20:05:05', '2026-12-04 20:05:05'),
-(4, 42, 109, 5, 5, 4, 4, 5, 'absolutely nice and best in surabaya! although when i visited the hotel, i asked for some toilet paper, but they said it wouldn\'t be available until tomorrow—no big deal, though (i asked at 10:59 PM). the food is incredible, but they didnt have mcdonalds burger and in n out which is little bit dissapointed as a californian, but no problem! worth the money.', '2026-12-05 12:41:05', '2026-12-05 14:20:49');
+INSERT INTO `reviews` (`id_review`, `id_booking`, `id_user`, `service_rating`, `cleanliness_rating`, `dining_rating`, `amenities_rating`, `value_rating`, `komentar`, `visible`, `created_at`, `updated_at`) VALUES
+(3, 46, 107, 5, 5, 5, 5, 5, 'cool', 1, '2026-12-04 20:05:05', '2026-12-04 20:05:05'),
+(4, 42, 109, 5, 5, 4, 4, 5, 'absolutely nice and best in surabaya! although when i visited the hotel, i asked for some toilet paper, but they said it wouldn\'t be available until tomorrow—no big deal, though (i asked at 10:59 PM). the food is incredible, but they didnt have mcdonalds burger and in n out which is little bit dissapointed as a californian, but no problem! worth the money.', 1, '2026-12-05 12:41:05', '2026-12-05 14:20:49');
 
 -- --------------------------------------------------------
 
@@ -197,7 +198,7 @@ CREATE TABLE `users` (
   `id_user` int(11) NOT NULL,
   `username` varchar(50) NOT NULL,
   `password` varchar(255) NOT NULL,
-  `role` enum('admin','customer') DEFAULT 'customer',
+  `role` enum('admin','customer','owner') DEFAULT 'customer',
   `email` varchar(100) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -286,6 +287,19 @@ ALTER TABLE `users`
   ADD PRIMARY KEY (`id_user`),
   ADD UNIQUE KEY `username` (`username`),
   ADD UNIQUE KEY `email` (`email`);
+
+CREATE TABLE `password_reset_tokens` (
+  `id_token` int(11) NOT NULL AUTO_INCREMENT,
+  `id_user` int(11) NOT NULL,
+  `token_hash` char(64) NOT NULL,
+  `expires_at` datetime NOT NULL,
+  `used_at` datetime DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id_token`),
+  KEY `idx_prt_token_hash` (`token_hash`),
+  KEY `idx_prt_user` (`id_user`),
+  CONSTRAINT `fk_prt_user` FOREIGN KEY (`id_user`) REFERENCES `users` (`id_user`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- AUTO_INCREMENT untuk tabel yang dibuang

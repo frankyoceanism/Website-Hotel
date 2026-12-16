@@ -14,12 +14,12 @@ function MyBookingsPage() {
 
     if (!user) {
       navigate("/", { replace: true });
-    } else if (user.role === "admin") {
+    } else if (user.role === "admin" || user.role === "owner") {
       navigate("/admin/bookings", { replace: true });
     }
   }, [user, loading, navigate]);
 
-  if (loading || !user || user.role === "admin") return null;
+  if (loading || !user || user.role === "admin" || user.role === "owner") return null;
 
   return (
     <>

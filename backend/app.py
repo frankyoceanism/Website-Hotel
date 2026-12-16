@@ -3,9 +3,11 @@ import hashlib
 import os
 import re
 import secrets
+import smtplib
 import time
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
+from email.message import EmailMessage
 
 import mysql.connector
 from flask import (Flask, abort, flash, g, jsonify, redirect,
@@ -78,17 +80,30 @@ _gagal_login = {}
 # pengiriman simulasi. Nilai lain ditolak saat startup supaya mode simulasi
 # tidak bisa menyala hanya karena lupa/default.
 EMAIL_MODE = os.environ.get("EMAIL_MODE", "").strip().lower()
+APP_ENV = os.environ.get(
+    "APP_ENV", "development"
+).strip().lower()
 FRONTEND_URL = os.environ.get("FRONTEND_URL", FRONTEND[0] if FRONTEND else "http://localhost:5173")
+SMTP_HOST = os.environ.get("SMTP_HOST", "").strip()
+SMTP_PORT = int(os.environ.get("SMTP_PORT", "587"))
+SMTP_USERNAME = os.environ.get("SMTP_USERNAME", "")
+SMTP_PASSWORD = os.environ.get("SMTP_PASSWORD", "")
+SMTP_FROM = os.environ.get("SMTP_FROM", SMTP_USERNAME).strip()
 RESET_TOKEN_MENIT = 15
 MAKS_MINTA_RESET = 5
 _minta_reset = {}
 
 
 def validasi_mode_email():
-    if EMAIL_MODE not in ("", "off", "console"):
+    if APP_ENV not in ("development", "production"):
+        raise RuntimeError("APP_ENV must be development or production.")
+    if EMAIL_MODE not in ("", "off", "console", "smtp"):
         raise RuntimeError(
-            "EMAIL_MODE tidak valid: %r. Gunakan 'console' untuk simulasi "
-            "lokal/demo, atau kosong/'off' untuk menonaktifkan." % EMAIL_MODE)
+            "EMAIL_MODE tidak valid. Gunakan console di development atau smtp di production.")
+    if EMAIL_MODE == "console" and APP_ENV != "development":
+        raise RuntimeError("EMAIL_MODE=console hanya boleh digunakan di development.")
+    if APP_ENV == "production" and (EMAIL_MODE != "smtp" or not SMTP_HOST or not SMTP_FROM):
+        raise RuntimeError("Production requires EMAIL_MODE=smtp, SMTP_HOST, and SMTP_FROM.")
 
 
 validasi_mode_email()
@@ -112,16 +127,26 @@ def catat_minta_reset(email):
 
 
 def kirim_email_reset(email, reset_url):
-    """Adapter email simulasi: hanya mencetak tautan reset ke terminal backend
-    bila EMAIL_MODE=console secara eksplisit. Di luar mode itu tidak ada yang
-    dicetak — token mentah tidak pernah masuk log/response production."""
-    if EMAIL_MODE != "console":
+    """Send reset links through local console simulation or configured SMTP."""
+    if EMAIL_MODE == "console" and APP_ENV == "development":
+        print("\n===== [SIMULASI EMAIL] Permintaan reset password =====")
+        print(f"Kepada       : {email}")
+        print(f"Tautan reset : {reset_url}")
+        print("Tautan berlaku 15 menit. (mode simulasi lokal/demo)\n")
+        return True
+    if EMAIL_MODE != "smtp":
         return False
-    print("\n===== [SIMULASI EMAIL] Permintaan reset password =====")
-    print(f"Kepada       : {email}")
-    print(f"Tautan reset : {reset_url}")
-    print("Tautan berlaku 15 menit. (mode simulasi lokal/demo)\n")
-    app.logger.info("Simulated reset email prepared for %s", email)
+
+    message = EmailMessage()
+    message["Subject"] = "Reset password Gloriana"
+    message["From"] = SMTP_FROM
+    message["To"] = email
+    message.set_content(f"Gunakan tautan ini untuk reset password (berlaku 15 menit):\n{reset_url}\n")
+    with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=15) as mail:
+        mail.starttls()
+        if SMTP_USERNAME:
+            mail.login(SMTP_USERNAME, SMTP_PASSWORD)
+        mail.send_message(message)
     return True
 
 
@@ -468,8 +493,12 @@ def booking(id_room):
         id_booking = jalankan(
             "INSERT INTO bookings (id_user, id_room, tanggal_checkin, "
             "tanggal_checkout, jumlah_tamu, total_harga, status, expires_at) "
-            "VALUES (%s, %s, %s, %s, 1, %s, 'Menunggu', %s)",
+            "VALUES (%s, %s, %s, %s, 1, %s, 'Menunggu Pembayaran', %s)",
             (session["id_user"], id_room, masuk, keluar, total, batas))
+        jalankan(
+            "INSERT INTO booking_rooms (id_booking, id_room, tipe_kamar, qty, "
+            "price_per_night, capacity_snapshot) VALUES (%s, %s, %s, 1, %s, %s)",
+            (id_booking, id_room, room["tipe_kamar"], room["harga_per_malam"], room["kapasitas"]))
         for a in addon_dipilih:
             jalankan("INSERT INTO booking_addons (id_booking, id_addon) "
                      "VALUES (%s, %s)", (id_booking, a["id_addon"]))
@@ -479,11 +508,17 @@ def booking(id_room):
 
 
 def kamar_bentrok(id_room, tgl_masuk, tgl_keluar):
-    return ambil_satu(
-        "SELECT 1 AS x FROM bookings "
-        "WHERE id_room = %s AND LOWER(status) <> 'batal' "
-        "AND tanggal_checkin < %s AND tanggal_checkout > %s LIMIT 1",
-        (id_room, tgl_keluar, tgl_masuk))
+    room = ambil_satu("SELECT jumlah_kamar FROM rooms WHERE id_room = %s", (id_room,))
+    used = ambil_satu("""
+        SELECT COALESCE(SUM(br.qty), 0) AS used_stock
+        FROM booking_rooms br
+        JOIN bookings b ON b.id_booking = br.id_booking
+        WHERE br.id_room = %s
+          AND LOWER(b.status) IN ('menunggu pembayaran', 'menunggu verifikasi', 'lunas')
+          AND b.tanggal_checkin < %s
+          AND b.tanggal_checkout > %s
+    """, (id_room, tgl_keluar, tgl_masuk))
+    return room is None or int(used["used_stock"]) >= int(room["jumlah_kamar"])
 
 
 @app.route("/riwayat")
@@ -532,10 +567,10 @@ def bayar(id_booking):
         return redirect("/riwayat")
 
     if request.method == "POST":
-        jalankan("UPDATE bookings SET status = 'lunas' "
-                 "WHERE id_booking = %s AND LOWER(status) = 'menunggu'",
-                 (id_booking,))
-        flash("Pembayaran berhasil.", "ok")
+        jalankan("UPDATE bookings SET status = 'Menunggu Verifikasi', confirmed_at = %s "
+                 "WHERE id_booking = %s AND LOWER(status) = 'menunggu pembayaran'",
+                 (sekarang_utc(), id_booking))
+        flash("Konfirmasi transfer dikirim. Menunggu verifikasi admin.", "ok")
         return redirect("/riwayat")
 
     return render_template("payment.html", booking=data)
@@ -850,6 +885,8 @@ def api_forgot_password():
     if reset_terlalu_sering(email):
         return generik
     catat_minta_reset(email)
+    if EMAIL_MODE not in ("console", "smtp"):
+        return generik
 
     user = ambil_satu("SELECT id_user FROM users WHERE email = %s", (email,))
     if user is None:
@@ -868,7 +905,10 @@ def api_forgot_password():
                  (user["id_user"], hash_token(token), kadaluarsa))
 
     reset_url = f"{FRONTEND_URL}/reset-password?token={token}"
-    kirim_email_reset(email, reset_url)
+    try:
+        kirim_email_reset(email, reset_url)
+    except Exception:
+        app.logger.exception("Password reset email delivery failed.")
     return generik
 
 
@@ -884,16 +924,15 @@ def api_reset_password():
         return api_error("This reset link is invalid or has expired. "
                          "Please request a new one.", 400)
 
-    baris = ambil_satu(
-        "SELECT * FROM password_reset_tokens WHERE token_hash = %s",
-        (hash_token(token),))
-    sekarang = sekarang_utc()
-    if (baris is None or baris["used_at"] is not None
-            or baris["expires_at"] is None or baris["expires_at"] <= sekarang):
-        return api_error("This reset link is invalid or has expired. "
-                         "Please request a new one.", 400)
-
     with transaksi():
+        baris = ambil_satu(
+            "SELECT * FROM password_reset_tokens WHERE token_hash = %s FOR UPDATE",
+            (hash_token(token),))
+        sekarang = sekarang_utc()
+        if (baris is None or baris["used_at"] is not None
+                or baris["expires_at"] is None or baris["expires_at"] <= sekarang):
+            return api_error("This reset link is invalid or has expired. "
+                             "Please request a new one.", 400)
         jalankan("UPDATE users SET password = %s WHERE id_user = %s",
                  (generate_password_hash(password), baris["id_user"]))
         # token ditandai terpakai hanya setelah password sukses diganti
@@ -987,11 +1026,32 @@ def gabung_tipe(rows):
     return sorted(tipe.values(), key=lambda t: (t["price"], t["name"]))
 
 
+def alokasi_stok(rows, dipesan):
+    """Allocate a type-level quantity across inventory rows without exceeding any row."""
+    hasil = []
+    sisa = dipesan
+    for row in rows:
+        tersedia = max(0, int(row["jumlah_kamar"]) - int(row["used_stock"]))
+        qty = min(sisa, tersedia)
+        if qty:
+            hasil.append({
+                "id_room": row["id_room"],
+                "tipe_kamar": row["tipe_kamar"],
+                "qty": qty,
+                "price_per_night": int(row["harga_per_malam"]),
+                "capacity": int(row["kapasitas"]),
+            })
+            sisa -= qty
+        if not sisa:
+            break
+    return hasil if sisa == 0 else None
+
+
 @app.route("/api/room-types")
 def api_tipe_kamar():
     """Semua tipe kamar yang aktif (tanpa memperhatikan tanggal)."""
     rows = ambil_semua(
-        "SELECT tipe_kamar, harga_per_malam, kapasitas FROM rooms "
+        "SELECT tipe_kamar, harga_per_malam, kapasitas, jumlah_kamar FROM rooms "
         "WHERE LOWER(status) = 'tersedia' ORDER BY harga_per_malam, id_room")
     return jsonify(gabung_tipe(rows))
 
@@ -1016,7 +1076,7 @@ def api_ketersediaan():
             r.harga_per_malam,
             r.kapasitas,
             r.jumlah_kamar,
-            COALESCE(SUM(br.qty), 0) AS used_stock
+            COALESCE(SUM(CASE WHEN b.id_booking IS NOT NULL THEN br.qty ELSE 0 END), 0) AS used_stock
         FROM rooms r
         LEFT JOIN booking_rooms br ON br.id_room = r.id_room
         LEFT JOIN bookings b ON b.id_booking = br.id_booking
@@ -1197,6 +1257,8 @@ def api_buat_booking():
     else:
         return api_error("Please choose a room.", 400)
 
+    room_selections.sort(key=lambda selection: selection["type"].casefold())
+
     if data.get("bank") not in BANK:
         return api_error("Please choose a valid bank.", 400)
 
@@ -1240,8 +1302,8 @@ def api_buat_booking():
             # Lock room rows FOR UPDATE
             rows = ambil_semua(
                 """
-                SELECT r.id_room, r.harga_per_malam, r.kapasitas, r.jumlah_kamar,
-                       COALESCE(SUM(br.qty), 0) AS used_stock
+                SELECT r.id_room, r.tipe_kamar, r.harga_per_malam, r.kapasitas, r.jumlah_kamar,
+                       COALESCE(SUM(CASE WHEN b.id_booking IS NOT NULL THEN br.qty ELSE 0 END), 0) AS used_stock
                 FROM rooms r
                 LEFT JOIN booking_rooms br ON br.id_room = r.id_room
                 LEFT JOIN bookings b ON b.id_booking = br.id_booking
@@ -1249,7 +1311,7 @@ def api_buat_booking():
                     AND b.tanggal_checkin < %s
                     AND b.tanggal_checkout > %s
                 WHERE r.tipe_kamar = %s AND LOWER(r.status) = 'tersedia'
-                GROUP BY r.id_room, r.harga_per_malam, r.kapasitas, r.jumlah_kamar
+                GROUP BY r.id_room, r.tipe_kamar, r.harga_per_malam, r.kapasitas, r.jumlah_kamar
                 ORDER BY r.harga_per_malam, r.id_room FOR UPDATE
                 """,
                 (keluar, masuk, rtype))
@@ -1257,25 +1319,18 @@ def api_buat_booking():
             if not rows:
                 return api_error(f"Room type '{rtype}' is not available.", 409)
 
-            # Sum up available stock across all rooms of this type
-            total_stock = sum(int(r["jumlah_kamar"]) for r in rows)
-            used_stock = sum(int(r["used_stock"]) for r in rows)
-            available_stock = max(0, total_stock - used_stock)
+            available_stock = sum(
+                max(0, int(r["jumlah_kamar"]) - int(r["used_stock"])) for r in rows)
 
             if qty > available_stock:
                 return api_error(
                     f"Only {available_stock} room(s) available for '{rtype}' on selected dates.", 409)
 
-            # Use the first room's price/capacity as representative (cheapest due to ORDER BY)
-            room_details.append({
-                "id_room": rows[0]["id_room"],
-                "tipe_kamar": rtype,
-                "qty": qty,
-                "price_per_night": int(rows[0]["harga_per_malam"]),
-                "capacity": rows[0]["kapasitas"]
-            })
-            total_room_price += qty * int(rows[0]["harga_per_malam"])
-            combined_capacity += qty * rows[0]["kapasitas"]
+            allocations = alokasi_stok(rows, qty)
+            for allocation in allocations:
+                room_details.append(allocation)
+                total_room_price += allocation["qty"] * allocation["price_per_night"]
+                combined_capacity += allocation["qty"] * allocation["capacity"]
 
         # Validate total guests vs combined capacity
         if tamu > combined_capacity:
@@ -1436,7 +1491,6 @@ def api_admin_data():
             "guests": b["jumlah_tamu"],
             "total": int(b["total_harga"]),
             "status": STATUS_API.get(b["status"].lower(), b["status"].lower()),
-            "visible": bool(b["visible"]),
             "bank": b["bank"],
             "vaNumber": b["va_number"],
             "expiresAt": ms_utc(b["expires_at"]),
@@ -1584,23 +1638,6 @@ def api_admin_reject_booking(id_booking):
     return ok_pesan("Booking rejected and cancelled.")
 
 
-@app.route("/api/admin/bookings/<int:id_booking>/visibility", methods=["POST"])
-@api_harus_admin
-def api_admin_toggle_booking_visibility(id_booking):
-    """Admin/owner toggles booking visibility (displayed or hidden)."""
-    b = ambil_satu("SELECT visible FROM bookings WHERE id_booking = %s",
-                   (id_booking,))
-    if b is None:
-        return api_error("Booking not found.", 404)
-
-    new_visible = 1 - int(b["visible"])  # Toggle 1 <-> 0
-    jalankan("UPDATE bookings SET visible = %s WHERE id_booking = %s",
-             (new_visible, id_booking))
-
-    status_text = "displayed" if new_visible else "hidden"
-    return ok_pesan(f"Booking {status_text}.")
-
-
 @app.route("/api/admin/addons", methods=["POST"])
 @api_harus_admin
 def api_admin_tambah_addon():
@@ -1666,6 +1703,7 @@ def data_review(r):
         },
         "overall": round(overall, 1),
         "comment": r["komentar"],
+        "adminReply": r.get("admin_reply"),
         "createdAt": r["created_at"].isoformat() if r["created_at"] else None,
         "updatedAt": r["updated_at"].isoformat() if r["updated_at"] else None,
     }
@@ -1684,8 +1722,8 @@ def api_daftar_review():
     rating_filter = request.args.get("rating")
     sort = request.args.get("sort", "newest")  # newest, highest, lowest
 
-    # Build WHERE - public API only returns reviews with overall >= 3.0
-    where = [f"({OVERALL_SQL}) >= 3.0"]
+    # Only reviews currently displayed by an admin count as public.
+    where = ["r.visible = 1"]
     params = []
 
     if rating_filter and rating_filter.isdigit():
@@ -1734,8 +1772,7 @@ def api_daftar_review():
 
 @app.route("/api/reviews/summary", methods=["GET"])
 def api_review_summary():
-    """Public: overall rating, total reviews, star distribution, category averages (only visible reviews overall >= 3.0)."""
-    # Overall stats - only visible reviews
+    """Public summary keeps every submitted rating, including hidden reviews."""
     stats = ambil_satu(f"""
         SELECT
             COUNT(*) AS total_reviews,
@@ -1746,16 +1783,14 @@ def api_review_summary():
             AVG(dining_rating) AS avg_dining,
             AVG({OVERALL_SQL}) AS avg_overall
         FROM reviews
-        WHERE ({OVERALL_SQL}) >= 3.0
     """)
 
-    # Star distribution (1-5 based on overall) - only visible reviews
+    # Hidden comments stay private, but their scores remain in the rating history.
     dist_rows = ambil_semua(f"""
         SELECT
             FLOOR({OVERALL_SQL}) AS star,
             COUNT(*) AS count
         FROM reviews
-        WHERE ({OVERALL_SQL}) >= 3.0
         GROUP BY star
         ORDER BY star
     """)
@@ -1929,6 +1964,22 @@ def api_edit_review(id_review):
     if not updates:
         return api_error("Nothing to update.", 400)
 
+    new_ratings = {
+        "service_rating": review["service_rating"],
+        "cleanliness_rating": review["cleanliness_rating"],
+        "amenities_rating": review["amenities_rating"],
+        "value_rating": review["value_rating"],
+        "dining_rating": review["dining_rating"],
+    }
+    for field in ("service", "cleanliness", "amenities", "value", "dining"):
+        value = ke_int(data.get(field))
+        if field in data and value is not None:
+            db_field = "dining_rating" if field == "dining" else f"{field}_rating"
+            new_ratings[db_field] = value
+    overall = sum(v for v in new_ratings.values() if v is not None) / sum(
+        v is not None for v in new_ratings.values())
+    updates.append("visible = %s")
+    params.append(1 if overall >= 3 else 0)
     params.append(id_review)
     jalankan(f"UPDATE reviews SET {', '.join(updates)} WHERE id_review = %s", tuple(params))
 
@@ -1960,15 +2011,10 @@ def api_hapus_review(id_review):
 # =====================================================================
 
 def data_review_admin(r):
-    """Format review data for admin API response - includes visibility flag."""
+    """Format review data for admin API response - includes moderation fields."""
     base = data_review(r)
-    # Ambang memakai overall mentah sebelum dibulatkan untuk tampilan,
-    # sama seperti OVERALL_SQL di filter publik.
-    vals = [r["service_rating"], r["cleanliness_rating"], r["amenities_rating"], r["value_rating"]]
-    if r["dining_rating"] is not None:
-        vals.append(r["dining_rating"])
-    raw_overall = sum(vals) / len(vals)
-    base["visible"] = raw_overall >= 3.0
+    base["visible"] = bool(r["visible"])
+    base["adminReply"] = r.get("admin_reply")
     return base
 
 
@@ -1985,14 +2031,14 @@ def api_admin_reviews():
     visibility = request.args.get("visibility", "all")  # all, visible, hidden
     sort = request.args.get("sort", "newest")  # newest, highest, lowest
 
-    # Build WHERE for visibility filter
+    # Build WHERE for explicit admin visibility filter
     where = []
     params = []
 
     if visibility == "visible":
-        where.append(f"({OVERALL_SQL}) >= 3.0")
+        where.append("r.visible = 1")
     elif visibility == "hidden":
-        where.append(f"({OVERALL_SQL}) < 3.0")
+        where.append("r.visible = 0")
 
     where_sql = "WHERE " + " AND ".join(where) if where else ""
 
@@ -2010,7 +2056,7 @@ def api_admin_reviews():
 
     # Global counts for summary cards
     all_total = ambil_satu("SELECT COUNT(*) AS n FROM reviews")["n"]
-    visible_total = ambil_satu(f"SELECT COUNT(*) AS n FROM reviews WHERE ({OVERALL_SQL}) >= 3.0")["n"]
+    visible_total = ambil_satu("SELECT COUNT(*) AS n FROM reviews WHERE visible = 1")["n"]
     hidden_total = all_total - visible_total
 
     # Fetch reviews
@@ -2042,6 +2088,37 @@ def api_admin_reviews():
     })
 
 
+@app.route("/api/admin/reviews/<int:id_review>", methods=["PUT"])
+@api_harus_admin
+def api_admin_update_review(id_review):
+    data = body_json()
+    review = ambil_satu("SELECT id_review FROM reviews WHERE id_review = %s", (id_review,))
+    if review is None:
+        return api_error("Review not found.", 404)
+
+    updates = []
+    params = []
+    if "visible" in data:
+        if not isinstance(data["visible"], bool):
+            return api_error("Visibility must be true or false.", 400)
+        updates.append("visible = %s")
+        params.append(1 if data["visible"] else 0)
+    if "adminReply" in data:
+        reply = data["adminReply"]
+        if reply is not None and not isinstance(reply, str):
+            return api_error("Reply must be text.", 400)
+        reply = (reply or "").strip()
+        if len(reply) > 2000:
+            return api_error("Reply cannot exceed 2000 characters.", 400)
+        updates.append("admin_reply = %s")
+        params.append(reply or None)
+    if not updates:
+        return api_error("Nothing to update.", 400)
+
+    params.append(id_review)
+    jalankan(f"UPDATE reviews SET {', '.join(updates)} WHERE id_review = %s", tuple(params))
+    return ok_pesan("Review updated.")
+
+
 if __name__ == "__main__":
-    # debug mati secara default; nyalakan lokal dengan: FLASK_DEBUG=1 python app.py
-    app.run(debug=os.environ.get("FLASK_DEBUG") == "1")
+  app.run(debug=True)
