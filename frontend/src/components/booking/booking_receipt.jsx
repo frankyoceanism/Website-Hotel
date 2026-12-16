@@ -23,18 +23,42 @@ function BookingReceiptModal({ booking, onClose }) {
     };
   }, [onClose]);
 
-  const room = withRoomLook({ name: booking.roomId, price: booking.roomPricePerNight });
   const nights = nightsBetween(booking.checkIn, booking.checkOut);
+
+  // Support both legacy single-room and new multi-room bookings
+  let roomDetails = [];
+  if (booking.rooms && booking.rooms.length > 0) {
+    roomDetails = booking.rooms.map(r => ({
+      name: r.type,
+      qty: r.qty,
+      price: r.pricePerNight,
+      capacity: r.capacity,
+      subtotal: r.pricePerNight * r.qty * nights,
+    }));
+  } else if (booking.roomId) {
+    // Legacy format
+    const room = withRoomLook({ name: booking.roomId, price: booking.roomPricePerNight });
+    roomDetails = [{
+      name: room.name,
+      qty: 1,
+      price: room.price,
+      capacity: room.capacity,
+      subtotal: room.price * nights,
+    }];
+  }
+
+  const roomTotal = roomDetails.reduce((sum, r) => sum + r.subtotal, 0);
+  const addonTotal = booking.addons.reduce((sum, a) => sum + a.price, 0);
 
   const summary = {
     checkIn: booking.checkIn,
     checkOut: booking.checkOut,
     guests: booking.guests,
-    room,
+    roomDetails,
     addons: booking.addons,
     nights,
-    roomTotal: room.price * nights,
-    addonTotal: booking.addons.reduce((sum, a) => sum + a.price, 0),
+    roomTotal,
+    addonTotal,
     total: booking.total, // jumlah yang sebenarnya tersimpan, bukan hasil hitung ulang
   };
 

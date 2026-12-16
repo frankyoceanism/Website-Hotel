@@ -1,4 +1,7 @@
+import { useState } from "react";
 import { PageHead, BookingsTable, rupiah } from "./admin_ui.jsx";
+
+const PAGE_SIZE = 5;
 
 const icons = {
   rooms: <path d="M3 18v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6M3 15h18M6 10V7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v3" />,
@@ -24,8 +27,21 @@ function Stat({ label, value, note, icon, onClick }) {
   );
 }
 
-function Dashboard({ data, me, goTo, askCancel }) {
+function Dashboard({ data, me, goTo, askCancel, askVerify, askReject }) {
   const { rooms, users, bookings, addons } = data;
+  const [page, setPage] = useState(1);
+
+  // Urutan stabil: terbaru lebih dahulu (createdAt DESC, lalu id DESC)
+  const sortedBookings = [...bookings].sort((a, b) => {
+    const ta = a.createdAt || 0;
+    const tb = b.createdAt || 0;
+    if (tb !== ta) return tb - ta;
+    return (b.id || 0) - (a.id || 0);
+  });
+  const totalPages = Math.max(1, Math.ceil(sortedBookings.length / PAGE_SIZE));
+  // Halaman aktif diturunkan dengan clamp: tidak pernah di luar rentang meski data berkurang
+  const currentPage = Math.min(Math.max(1, page), totalPages);
+  const pageRows = sortedBookings.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   const availableRooms = rooms.filter((r) => r.status === "available").length;
   const roomTypes = new Set(rooms.map((r) => r.type)).size;
@@ -69,7 +85,28 @@ function Dashboard({ data, me, goTo, askCancel }) {
             Lihat semua booking →
           </button>
         </div>
-        <BookingsTable rows={bookings.slice(0, 5)} onCancel={askCancel} />
+        <BookingsTable rows={pageRows} onCancel={askCancel} onVerify={askVerify} onReject={askReject} />
+        <div className="adm-pager adm-pager--booking">
+          <button
+            type="button"
+            className="adm-btn adm-btn--ghost"
+            disabled={currentPage <= 1}
+            onClick={() => setPage(Math.max(1, currentPage - 1))}
+          >
+            ← Previous
+          </button>
+          <span className="adm-pager__info">
+            Halaman {currentPage} dari {totalPages} · {sortedBookings.length} booking
+          </span>
+          <button
+            type="button"
+            className="adm-btn adm-btn--ghost"
+            disabled={currentPage >= totalPages}
+            onClick={() => setPage(Math.min(totalPages, currentPage + 1))}
+          >
+            Next →
+          </button>
+        </div>
       </section>
     </>
   );

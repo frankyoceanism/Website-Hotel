@@ -94,6 +94,7 @@ export async function getRoomTypes() {
 }
 
 // GET /api/rooms/availability?check_in=&check_out=&guests=
+// Returns: { name, id, price, capacity, totalStock, availableStock, soldOut, images, description, ... }
 export async function searchAvailability({ checkIn, checkOut, guests }) {
   const qs = new URLSearchParams({ check_in: checkIn, check_out: checkOut, guests: String(guests) });
   const res = unwrap(await request(`/api/rooms/availability?${qs}`));
@@ -101,11 +102,12 @@ export async function searchAvailability({ checkIn, checkOut, guests }) {
 }
 
 // POST /api/bookings  (server membuat ref, nomor VA, expiresAt, dan menghitung total)
-export async function createBooking({ checkIn, checkOut, guests, roomId, addonIds, bank }) {
+// roomSelections: [{ type: "Standard", qty: 2 }, ...]
+export async function createBooking({ checkIn, checkOut, guests, roomSelections, addonIds, bank }) {
   const res = unwrap(
     await request("/api/bookings", {
       method: "POST",
-      body: json({ checkIn, checkOut, guests, roomId, addonIds, bank }),
+      body: json({ checkIn, checkOut, guests, roomSelections, addonIds, bank }),
     })
   );
   rememberBooking(res.data.ref);

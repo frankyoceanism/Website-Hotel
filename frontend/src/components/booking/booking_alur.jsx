@@ -20,7 +20,7 @@ const INITIAL = {
   checkIn: null, // "YYYY-MM-DD"
   checkOut: null,
   guests: 1,
-  roomId: null,
+  roomSelections: {}, // { "Standard": 2, "Deluxe": 1 }
   addonIds: [],
   bank: "BCA",
 };
@@ -59,29 +59,27 @@ function Booking() {
     setData((d) => ({ ...d, ...patch }));
   };
 
-  // Ringkasan dihitung di sini, dipakai langkah 3 dan 4
-  const nights = data.checkIn && data.checkOut ? nightsBetween(data.checkIn, data.checkOut) : 0;
-  const room = rooms.find((r) => r.id === data.roomId) || null;
-  const addons = experiences.filter((e) => data.addonIds.includes(e.id));
-  const roomTotal = room ? room.price * nights : 0;
-  const addonTotal = addons.reduce((sum, a) => sum + a.price, 0);
-  const summary = {
-    ...data,
-    room,
-    addons,
-    nights,
-    roomTotal,
-    addonTotal,
-    total: roomTotal + addonTotal,
-  };
-
+  // Recalculate rooms on date/guest change to refresh availability
   const handleSearch = async () => {
     setBusy(true);
     setError("");
     try {
       const list = await searchAvailability(data);
       setRooms(list);
-      update({ roomId: null });
+      // Reset room selections when dates/guests change, but preserve if already valid
+      const validSelections = {};
+      let hasChanges = false;
+      Object.entries(data.roomSelections).forEach(([name, qty]) => {
+        const room = list.find((r) => r.name === name);
+        if (room && room.availableStock >= qty) {
+          validSelections[name] = qty;
+        } else {
+          hasChanges = true;
+        }
+      });
+      if (hasChanges) {
+        update({ roomSelections: validSelections });
+      }
       setStep(2);
     } catch (e) {
       setError(e.message);
@@ -90,8 +88,11 @@ function Booking() {
     }
   };
 
-  const handleSelectRoom = (id) => {
-    update({ roomId: id });
+  const handleRoomChange = (newSelections) => {
+    update({ roomSelections: newSelections });
+  };
+
+  const handleContinueFromRooms = () => {
     setStep(3);
   };
 
@@ -102,6 +103,33 @@ function Booking() {
         : [...data.addonIds, id],
     });
 
+  // Ringkasan dihitung di sini, dipakai langkah 3 dan 4
+  const nights = data.checkIn && data.checkOut ? nightsBetween(data.checkIn, data.checkOut) : 0;
+  const addons = experiences.filter((e) => data.addonIds.includes(e.id));
+  const addonTotal = addons.reduce((sum, a) => sum + a.price, 0);
+
+  // Calculate room totals from roomSelections
+  const roomDetails = [];
+  let roomTotal = 0;
+  Object.entries(data.roomSelections).forEach(([name, qty]) => {
+    const room = rooms.find((r) => r.name === name);
+    if (room && qty > 0) {
+      const subtotal = room.price * qty * nights;
+      roomDetails.push({ name, qty, price: room.price, capacity: room.capacity, subtotal });
+      roomTotal += subtotal;
+    }
+  });
+
+  const summary = {
+    ...data,
+    roomDetails,
+    addons,
+    nights,
+    roomTotal,
+    addonTotal,
+    total: roomTotal + addonTotal,
+  };
+
   const handleConfirm = async () => {
     setBusy(true);
     setError("");
@@ -111,7 +139,7 @@ function Booking() {
         checkIn: data.checkIn,
         checkOut: data.checkOut,
         guests: data.guests,
-        roomId: data.roomId,
+        roomSelections: Object.entries(data.roomSelections).map(([type, qty]) => ({ type, qty })),
         addonIds: data.addonIds,
         bank: data.bank,
       });
@@ -121,8 +149,19 @@ function Booking() {
       setError(e.message);
       // kamar baru saja diambil orang lain: kembali pilih kamar lagi
       if (e.status === 409) {
-        setRooms([]);
-        setStep(1);
+        // Instead of wiping, just refresh availability and show message
+        setBusy(true);
+        try {
+          const list = await searchAvailability(data);
+          setRooms(list);
+          update({ roomSelections: {} }); // reset selections, user re-picks
+          setError(e.message + " Ketersediaan diperbarui, silakan pilih kamar lagi.");
+        } catch {
+          // ignore
+        } finally {
+          setBusy(false);
+        }
+        setStep(2);
       }
     } finally {
       setBusy(false);
@@ -173,8 +212,9 @@ function Booking() {
           <RoomStep
             rooms={rooms}
             guests={data.guests}
-            selectedId={data.roomId}
-            onSelect={handleSelectRoom}
+            roomSelections={data.roomSelections}
+            onChange={handleRoomChange}
+            onContinue={handleContinueFromRooms}
           />
         )}
 

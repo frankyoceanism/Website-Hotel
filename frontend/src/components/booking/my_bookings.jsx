@@ -19,7 +19,12 @@ import ReviewForm from "../../components/guest-reviews/ReviewForm.jsx";
 import "./booking.css";
 import "../../components/guest-reviews/GuestReviews.css";
 
-const STATUS_LABEL = { pending: "Waiting payment", paid: "Paid", cancelled: "Cancelled" };
+const STATUS_LABEL = {
+  pending: "Waiting payment",
+  pending_verification: "Waiting verification",
+  paid: "Paid",
+  cancelled: "Cancelled"
+};
 
 // Satu detik sekali untuk hitung mundur booking yang menunggu bayar
 function useNow() {
@@ -43,6 +48,7 @@ function BookingCard({ b, now, busy, onPay, onCancel, reviewStatus, onWriteRevie
 
   const isCompletedPaid = status === "paid";
   const canReview = isCompletedPaid && (reviewStatus === "eligible" || reviewStatus === "reviewed");
+  const isPendingVerification = status === "pending_verification";
 
   return (
     <article className="bk-card mb-card">
@@ -105,6 +111,15 @@ function BookingCard({ b, now, busy, onPay, onCancel, reviewStatus, onWriteRevie
               Cancel
             </button>
           </div>
+        </div>
+      )}
+
+      {isPendingVerification && (
+        <div className="bk-vabox">
+          <small>Bank transfer · {b.bank}</small>
+          <p className="bk-va__label">Virtual account number</p>
+          <p className="bk-va__number">{b.vaNumber}</p>
+          <p className="bk-note">Terima kasih sudah transfer! Pembayaran Anda sedang diverifikasi admin. Status akan berubah ke <strong>Lunas</strong> setelah diverifikasi.</p>
         </div>
       )}
 
@@ -193,6 +208,7 @@ function MyBookings() {
 
   useEffect(() => {
     loadEligibleBookings();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadEligibleBookings]);
 
   const act = async (fn, ref) => {
@@ -275,11 +291,6 @@ function MyBookings() {
     const eligible = eligibleBookings[bookingRef];
     if (!eligible) return "not-eligible";
     return eligible.status; // "eligible" or "reviewed"
-  };
-
-  const getReviewData = (bookingRef) => {
-    const eligible = eligibleBookings[bookingRef];
-    return eligible?.review || null;
   };
 
   return (

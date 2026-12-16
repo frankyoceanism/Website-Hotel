@@ -46,7 +46,7 @@ export function AuthProvider({ children }) {
   const handleLoginSuccess = (loggedUser) => {
     setUser(loggedUser);
 
-    if (loggedUser.role === "admin") {
+    if (loggedUser.role === "admin" || loggedUser.role === "owner") {
       navigate("/admin");
     } else if (afterLogin) {
       navigate(afterLogin);

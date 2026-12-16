@@ -6,7 +6,7 @@ import { formatDateParts, formatNum, roomLabel } from "../../data/bookingservice
 // sticky = false -> rekap biasa di dalam kartu (langkah 4).
 function BookingSummary({ summary, sticky = false, children }) {
   const [open, setOpen] = useState(false);
-  const { checkIn, checkOut, guests, room, addons, nights, roomTotal, addonTotal, total } = summary;
+  const { checkIn, checkOut, guests, roomDetails, addons, nights, addonTotal, total } = summary;
   const ci = formatDateParts(checkIn);
   const co = formatDateParts(checkOut);
 
@@ -35,8 +35,19 @@ function BookingSummary({ summary, sticky = false, children }) {
         </div>
 
         <div className="bk-sum__room">
-          <h4>{room ? roomLabel(room) : ""}</h4>
-          <p>{guests} Guest</p>
+          {roomDetails && roomDetails.length > 0 ? (
+            <>
+              {roomDetails.map((rd, idx) => (
+                <div key={idx} className="bk-sum__room-item">
+                  <h4>{rd.qty} × {roomLabel({ name: rd.name, category: "" })}</h4>
+                  <p>Capacity: {rd.capacity} guests each · {rd.qty} room{rd.qty > 1 ? "s" : ""} = {rd.capacity * rd.qty} guests</p>
+                </div>
+              ))}
+              <p className="bk-sum__guests">{guests} Guest{guests !== 1 ? "s" : ""} total</p>
+            </>
+          ) : (
+            <h4>No rooms selected</h4>
+          )}
           {addons.length > 0 && (
             <>
               <h4 className="bk-sum__sub">Experiences:</h4>
@@ -50,10 +61,12 @@ function BookingSummary({ summary, sticky = false, children }) {
         </div>
 
         <h4 className="bk-sum__sub">Your stay</h4>
-        <div className="bk-sum__row">
-          <span>Rooms · {nights} {nights === 1 ? "night" : "nights"}</span>
-          <span>{formatNum(roomTotal)} IDR</span>
-        </div>
+        {roomDetails && roomDetails.length > 0 && roomDetails.map((rd, idx) => (
+          <div key={idx} className="bk-sum__row">
+            <span>{rd.qty} × {roomLabel({ name: rd.name, category: "" })} · {nights} {nights === 1 ? "night" : "nights"}</span>
+            <span>{formatNum(rd.subtotal)} IDR</span>
+          </div>
+        ))}
         {addons.length > 0 && (
           <div className="bk-sum__row">
             <span>Experiences</span>

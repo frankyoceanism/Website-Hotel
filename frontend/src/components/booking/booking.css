@@ -109,15 +109,6 @@
 .bk-day:not(:disabled):not(.is-range):hover { background: var(--cream); transform: scale(1.08); }
 .bk-day:disabled { color: #c4c4cc; opacity: 1; }
 .bk-day.is-range { background: var(--navy); color: #fff; font-weight: 600; }
-.bk-day.is-start {
-  border-radius: 20px 0 0 20px;
-}
-.bk-day.is-end {
-  border-radius: 0 20px 20px 0;
-}
-.bk-day.is-solo {
-  border-radius: 20px;
-}
 
 .bk-ci { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #333; text-align: center; }
 .bk-ci__col + .bk-ci__col { border-left: 1px solid #333; }
@@ -139,8 +130,67 @@
   box-shadow: 0 2px 14px rgba(0, 0, 0, 0.05);
   transition: transform 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease;
 }
-.bk-room:not(.is-disabled):hover { transform: translateY(-3px); border-color: var(--sand); box-shadow: 0 9px 24px rgba(0, 0, 0, 0.08); }
+.bk-room:not(.is-disabled):not(.is-soldout):hover { transform: translateY(-3px); border-color: var(--sand); box-shadow: 0 9px 24px rgba(0, 0, 0, 0.08); }
 .bk-room.is-disabled { opacity: 0.55; }
+.bk-room.is-soldout { opacity: 0.6; border-color: #e0e0e0; }
+.bk-room.is-soldout .bk-room__media { filter: grayscale(0.4); }
+
+/* Sold Out badge */
+.bk-badge {
+  display: inline-block;
+  padding: 6px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border-radius: 4px;
+}
+.bk-badge--soldout {
+  background: #fbeeee;
+  color: var(--red);
+  border: 1px solid #f5c6c6;
+}
+
+/* Quantity controls */
+.bk-qty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bk-qty__btn {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 18px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.bk-qty__btn:hover:not(:disabled) {
+  background: var(--navy);
+  color: #fff;
+  border-color: var(--navy);
+}
+.bk-qty__btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.bk-qty__val {
+  min-width: 28px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 500;
+}
+.bk-qty__stock {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
 .bk-room__media { position: relative; background: #e8dfd4; min-height: 220px; overflow: hidden; }
 .bk-room__media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.65s cubic-bezier(0.2, 0.7, 0.3, 1); }
 .bk-room:not(.is-disabled):hover .bk-room__media img { transform: scale(1.035); }
@@ -184,6 +234,42 @@
 .bk-add:active { transform: scale(0.97); }
 .bk-add.is-added { background: var(--tan); animation: bk-add-feedback 0.35s ease; }
 @keyframes bk-add-feedback { 0% { transform: scale(0.95); } 65% { transform: scale(1.04); } 100% { transform: scale(1); } }
+
+/* Room Step Summary */
+.bk-room__summary {
+  margin-top: 24px;
+  padding: 20px 24px;
+  background: var(--cream);
+  border: 1px solid #ecece2;
+  border-radius: 10px;
+}
+.bk-room__summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+  font-size: 14px;
+}
+.bk-room__summary-row--guests {
+  border-top: 1px solid #dcd0c4;
+  margin-top: 6px;
+  padding-top: 12px;
+  font-weight: 600;
+}
+.bk-room__warning {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--red);
+}
+.bk-pill--continue {
+  width: 100%;
+  background: var(--navy);
+  color: #fff;
+}
+.bk-pill--continue:not(:disabled):hover {
+  background: var(--tan);
+  border-color: var(--tan);
+}
 
 /* ---------- Rekap (langkah 3 & 4) ---------- */
 .bk-summary--sticky { position: sticky; top: var(--sticky-top); border-left: 1px solid var(--line); padding-left: 28px; }

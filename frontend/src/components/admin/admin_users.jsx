@@ -1,7 +1,10 @@
+import { useState } from "react";
 import { adminApi } from "../../data/adminservice.js";
-import { PageHead, Badge } from "./admin_ui.jsx";
+import { PageHead, Badge, ConfirmDialog } from "./admin_ui.jsx";
 
-function AdminUsers({ data, meId, run, askConfirm }) {
+function AdminUsers({ data, meId, run, askConfirm, meRole }) {
+  const [roleModal, setRoleModal] = useState(null);
+
   const remove = (u) =>
     askConfirm({
       title: `Hapus ${u.username}?`,
@@ -10,6 +13,26 @@ function AdminUsers({ data, meId, run, askConfirm }) {
       danger: true,
       onConfirm: () => run(() => adminApi.deleteUser(u.id)),
     });
+
+  const openRoleModal = (u) => {
+    // Owner cannot change role of other owners or themselves
+    if (u.role === "owner" || u.id === meId) return;
+    setRoleModal({ user: u, newRole: u.role === "admin" ? "customer" : "admin" });
+  };
+
+  const handleRoleChange = async (user, newRole) => {
+    try {
+      await run(() => adminApi.updateUserRole(user.id, newRole));
+      setRoleModal(null);
+    } catch (e) {
+      console.error("Role change failed:", e);
+    }
+  };
+
+  const closeRoleModal = () => setRoleModal(null);
+
+  // Determine if current user can manage roles (only owner)
+  const canManageRoles = meRole === "owner";
 
   return (
     <>
@@ -36,7 +59,16 @@ function AdminUsers({ data, meId, run, askConfirm }) {
                   <td><Badge kind={u.role} /></td>
                   <td>{u.bookingCount}</td>
                   <td className="adm-right">
-                    {u.id !== meId && (
+                    {canManageRoles && u.role !== "owner" && u.id !== meId && (
+                      <button
+                        type="button"
+                        className="adm-link"
+                        onClick={() => openRoleModal(u)}
+                      >
+                        Ubah jadi {u.role === "admin" ? "Pelanggan" : "Admin"}
+                      </button>
+                    )}
+                    {u.id !== meId && u.role !== "owner" && (
                       <button
                         type="button"
                         className="adm-link adm-link--danger"
@@ -47,6 +79,9 @@ function AdminUsers({ data, meId, run, askConfirm }) {
                         Hapus
                       </button>
                     )}
+                    {u.role === "owner" && (
+                      <span className="adm-muted">(Owner)</span>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -55,6 +90,17 @@ function AdminUsers({ data, meId, run, askConfirm }) {
           </table>
         </div>
       </section>
+
+      {roleModal && (
+        <ConfirmDialog
+          title={`Ubah peran ${roleModal.user.username}?`}
+          message={`Peran akan diubah dari ${roleModal.user.role === "admin" ? "Admin" : "Pelanggan"} menjadi ${roleModal.newRole === "admin" ? "Admin" : "Pelanggan"}.`}
+          confirmLabel="Ya, ubah peran"
+          danger={false}
+          onConfirm={() => handleRoleChange(roleModal.user, roleModal.newRole)}
+          onCancel={closeRoleModal}
+        />
+      )}
     </>
   );
 }

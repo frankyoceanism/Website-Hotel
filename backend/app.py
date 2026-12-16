@@ -1,4 +1,5 @@
 import calendar
+import hashlib
 import os
 import re
 import secrets
@@ -52,11 +53,17 @@ DB = {
 FRONTEND = [o.strip() for o in os.environ.get(
     "FRONTEND_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
 ).split(",") if o.strip()]
-BATAS_BAYAR_JAM = 2
+BATAS_BAYAR_JAM = 1
 MAKS_MALAM = 60
 MAKS_TAMU = 20
 BANK = ["BCA", "MANDIRI", "BNI"]
-STATUS_API = {"menunggu": "pending", "lunas": "paid", "batal": "cancelled"}
+STATUS_API = {
+    "menunggu pembayaran": "pending",
+    "menunggu verifikasi": "pending_verification",
+    "lunas": "paid",
+    "batal": "cancelled",
+    "kedaluwarsa": "expired",
+}
 STATUS_KAMAR_API = {"tersedia": "available", "tidak tersedia": "unavailable"}
 STATUS_KAMAR_DB = {"available": "Tersedia", "unavailable": "Tidak Tersedia"}
 
@@ -64,6 +71,58 @@ STATUS_KAMAR_DB = {"available": "Tersedia", "unavailable": "Tidak Tersedia"}
 MAKS_GAGAL = 5
 JENDELA_DETIK = 300
 _gagal_login = {}
+
+# ---------- forgot password (simulasi email lokal/demo) ----------
+# EMAIL_MODE harus DISET secara eksplisit: "console" = simulasi cetak tautan
+# reset ke terminal backend (hanya untuk demo lokal). Kosong/"off" = tidak ada
+# pengiriman simulasi. Nilai lain ditolak saat startup supaya mode simulasi
+# tidak bisa menyala hanya karena lupa/default.
+EMAIL_MODE = os.environ.get("EMAIL_MODE", "").strip().lower()
+FRONTEND_URL = os.environ.get("FRONTEND_URL", FRONTEND[0] if FRONTEND else "http://localhost:5173")
+RESET_TOKEN_MENIT = 15
+MAKS_MINTA_RESET = 5
+_minta_reset = {}
+
+
+def validasi_mode_email():
+    if EMAIL_MODE not in ("", "off", "console"):
+        raise RuntimeError(
+            "EMAIL_MODE tidak valid: %r. Gunakan 'console' untuk simulasi "
+            "lokal/demo, atau kosong/'off' untuk menonaktifkan." % EMAIL_MODE)
+
+
+validasi_mode_email()
+
+
+def hash_token(token):
+    """Hash SHA-256 token reset. Yang disimpan di DB hanya hash ini."""
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def reset_terlalu_sering(email):
+    kunci = (request.remote_addr, email)
+    sekarang = time.time()
+    percobaan = [t for t in _minta_reset.get(kunci, []) if sekarang - t < JENDELA_DETIK]
+    _minta_reset[kunci] = percobaan
+    return len(percobaan) >= MAKS_MINTA_RESET
+
+
+def catat_minta_reset(email):
+    _minta_reset.setdefault((request.remote_addr, email), []).append(time.time())
+
+
+def kirim_email_reset(email, reset_url):
+    """Adapter email simulasi: hanya mencetak tautan reset ke terminal backend
+    bila EMAIL_MODE=console secara eksplisit. Di luar mode itu tidak ada yang
+    dicetak — token mentah tidak pernah masuk log/response production."""
+    if EMAIL_MODE != "console":
+        return False
+    print("\n===== [SIMULASI EMAIL] Permintaan reset password =====")
+    print(f"Kepada       : {email}")
+    print(f"Tautan reset : {reset_url}")
+    print("Tautan berlaku 15 menit. (mode simulasi lokal/demo)\n")
+    app.logger.info("Simulated reset email prepared for %s", email)
+    return True
 
 
 # ---------- database ----------
@@ -123,10 +182,11 @@ def sekarang_utc():
 
 
 def sweep_kedaluwarsa():
-    """Booking 'menunggu' yang lewat batas bayar otomatis jadi 'batal',
-    supaya kamarnya bebas lagi."""
+    """Booking 'menunggu pembayaran' yang lewat batas bayar otomatis jadi 'batal',
+    supaya kamarnya bebas lagi.
+    Booking 'menunggu verifikasi' tidak kedaluwarsa (tunggu admin verifikasi)."""
     jalankan("UPDATE bookings SET status = 'batal' "
-             "WHERE LOWER(status) = 'menunggu' "
+             "WHERE LOWER(status) = 'menunggu pembayaran' "
              "AND expires_at IS NOT NULL AND expires_at < %s",
              (sekarang_utc(),))
 
@@ -216,7 +276,7 @@ def harus_admin(f):
     def bungkus(*args, **kwargs):
         if "id_user" not in session:
             return redirect("/login")
-        if session.get("role") != "admin":
+        if session.get("role") not in ("admin", "owner"):
             return halaman_error("Halaman ini khusus admin.", 403)
         return f(*args, **kwargs)
     bungkus.__name__ = f.__name__
@@ -282,7 +342,7 @@ def login():
     session["username"] = user["username"]
     session["role"] = user["role"]
 
-    if user["role"] == "admin":
+    if user["role"] in ("admin", "owner"):
         return redirect("/admin")
     return redirect("/hotel")
 
@@ -344,7 +404,7 @@ def register():
 @app.route("/hotel")
 @harus_login
 def hotel():
-    if session["role"] == "admin":
+    if session["role"] in ("admin", "owner"):
         return redirect("/admin")
 
     rooms = ambil_semua("SELECT * FROM rooms ORDER BY id_room")
@@ -356,7 +416,7 @@ def hotel():
 @app.route("/bookings/<int:id_room>", methods=["GET", "POST"])
 @harus_login
 def booking(id_room):
-    if session["role"] == "admin":
+    if session["role"] in ("admin", "owner"):
         flash("Admin tidak bisa memesan kamar.", "error")
         return redirect("/admin")
 
@@ -435,7 +495,7 @@ def riwayat():
         JOIN users ON bookings.id_user = users.id_user
         JOIN rooms ON bookings.id_room = rooms.id_room
     """
-    if session["role"] == "admin":
+    if session["role"] in ("admin", "owner"):
         data = ambil_semua(sql + " ORDER BY bookings.id_booking DESC")
     else:
         data = ambil_semua(
@@ -461,7 +521,7 @@ def bayar(id_booking):
     if data is None:
         return halaman_error("Booking tidak ditemukan.", 404)
 
-    if session["role"] != "admin" and data["id_user"] != session["id_user"]:
+    if session["role"] not in ("admin", "owner") and data["id_user"] != session["id_user"]:
         return halaman_error("Akses ditolak.", 403)
 
     status = data["status"].lower()
@@ -489,7 +549,7 @@ def batal(id_booking):
     if data is None:
         return halaman_error("Booking tidak ditemukan.", 404)
 
-    admin = session["role"] == "admin"
+    admin = session["role"] in ("admin", "owner")
     if not admin and data["id_user"] != session["id_user"]:
         return halaman_error("Akses ditolak.", 403)
 
@@ -671,11 +731,25 @@ def api_harus_login(f):
 
 
 def api_harus_admin(f):
+    """Decorator: requires admin or owner role."""
     def bungkus(*args, **kwargs):
         if "id_user" not in session:
             return api_error("Please sign in first.", 401)
-        if session.get("role") != "admin":
+        role = session.get("role")
+        if role not in ("admin", "owner"):
             return api_error("Admin access only.", 403)
+        return f(*args, **kwargs)
+    bungkus.__name__ = f.__name__
+    return bungkus
+
+
+def api_harus_owner(f):
+    """Decorator: requires owner role only."""
+    def bungkus(*args, **kwargs):
+        if "id_user" not in session:
+            return api_error("Please sign in first.", 401)
+        if session.get("role") != "owner":
+            return api_error("Owner access only.", 403)
         return f(*args, **kwargs)
     bungkus.__name__ = f.__name__
     return bungkus
@@ -759,6 +833,76 @@ def api_logout():
     return jsonify({"ok": True})
 
 
+PESAN_RESET_GENERIK = ("If that email is registered, we have sent a password "
+                       "reset link. Please check your email.")
+
+
+@app.route("/api/forgot-password", methods=["POST"])
+def api_forgot_password():
+    data = request.get_json(silent=True) or {}
+    email = str(data.get("email", "")).strip().lower()
+
+    # Respons selalu generik dan sama, baik email terdaftar maupun tidak,
+    # supaya tidak membocorkan keberadaan akun (anti-enumeration).
+    generik = ok_pesan(PESAN_RESET_GENERIK)
+    if not email or len(email) > 100:
+        return generik
+    if reset_terlalu_sering(email):
+        return generik
+    catat_minta_reset(email)
+
+    user = ambil_satu("SELECT id_user FROM users WHERE email = %s", (email,))
+    if user is None:
+        return generik
+
+    token = secrets.token_urlsafe(32)
+    kadaluarsa = sekarang_utc() + timedelta(minutes=RESET_TOKEN_MENIT)
+    with transaksi():
+        # token lama yang belum dipakai dibatalkan dulu supaya hanya
+        # token terbaru yang berlaku
+        jalankan("UPDATE password_reset_tokens SET used_at = %s "
+                 "WHERE id_user = %s AND used_at IS NULL",
+                 (sekarang_utc(), user["id_user"]))
+        jalankan("INSERT INTO password_reset_tokens "
+                 "(id_user, token_hash, expires_at) VALUES (%s, %s, %s)",
+                 (user["id_user"], hash_token(token), kadaluarsa))
+
+    reset_url = f"{FRONTEND_URL}/reset-password?token={token}"
+    kirim_email_reset(email, reset_url)
+    return generik
+
+
+@app.route("/api/reset-password", methods=["POST"])
+def api_reset_password():
+    data = request.get_json(silent=True) or {}
+    token = str(data.get("token", "")).strip()
+    password = str(data.get("password", ""))
+
+    if not 6 <= len(password) <= 128:
+        return api_error("Password must be 6 to 128 characters.", 400)
+    if not token:
+        return api_error("This reset link is invalid or has expired. "
+                         "Please request a new one.", 400)
+
+    baris = ambil_satu(
+        "SELECT * FROM password_reset_tokens WHERE token_hash = %s",
+        (hash_token(token),))
+    sekarang = sekarang_utc()
+    if (baris is None or baris["used_at"] is not None
+            or baris["expires_at"] is None or baris["expires_at"] <= sekarang):
+        return api_error("This reset link is invalid or has expired. "
+                         "Please request a new one.", 400)
+
+    with transaksi():
+        jalankan("UPDATE users SET password = %s WHERE id_user = %s",
+                 (generate_password_hash(password), baris["id_user"]))
+        # token ditandai terpakai hanya setelah password sukses diganti
+        jalankan("UPDATE password_reset_tokens SET used_at = %s "
+                 "WHERE id_token = %s AND used_at IS NULL",
+                 (sekarang, baris["id_token"]))
+    return ok_pesan("Your password has been reset. Please sign in with your new password.")
+
+
 # ---------- data publik ----------
 
 @app.route("/api/experiences")
@@ -806,20 +950,40 @@ def cek_tamu(nilai):
 
 
 def gabung_tipe(rows):
-    """Kamar bertipe sama digabung jadi satu pilihan (harga termurah)."""
+    """Kamar bertipe sama digabung jadi satu pilihan (harga termurah).
+    rows harus berisi kolom: tipe_kamar, harga_per_malam, kapasitas, jumlah_kamar, available_stock (opsional).
+    Mengembalikan list dict dengan field: id, name, price, capacity, totalStock, availableStock, soldOut.
+    """
     tipe = {}
     for r in rows:
-        if r["tipe_kamar"] not in tipe:
-            tipe[r["tipe_kamar"]] = {
-                "id": r["tipe_kamar"],
-                "name": r["tipe_kamar"],
-                "price": int(r["harga_per_malam"]),   # yang pertama paling murah
+        tipe_kamar = r["tipe_kamar"]
+        total_stock = int(r.get("jumlah_kamar", 0))
+        available_stock = r.get("available_stock")
+        if available_stock is None:
+            available_stock = total_stock
+        else:
+            available_stock = int(available_stock)
+        sold_out = available_stock <= 0
+
+        if tipe_kamar not in tipe:
+            tipe[tipe_kamar] = {
+                "id": tipe_kamar,
+                "name": tipe_kamar,
+                "price": int(r["harga_per_malam"]),
                 "capacity": r["kapasitas"],
-                "available": True,
+                "totalStock": total_stock,
+                "availableStock": available_stock,
+                "soldOut": sold_out,
             }
         else:
-            t = tipe[r["tipe_kamar"]]
+            t = tipe[tipe_kamar]
             t["capacity"] = max(t["capacity"], r["kapasitas"])
+            t["totalStock"] += total_stock
+            t["availableStock"] += available_stock
+            t["soldOut"] = t["availableStock"] <= 0
+            # keep cheapest price
+            if int(r["harga_per_malam"]) < t["price"]:
+                t["price"] = int(r["harga_per_malam"])
     return sorted(tipe.values(), key=lambda t: (t["price"], t["name"]))
 
 
@@ -842,13 +1006,33 @@ def api_ketersediaan():
     if error:
         return api_error(error, 400)
 
-    # kamar yang aktif dan muat untuk jumlah tamu
+    # Hitung ketersediaan per tipe kamar berdasarkan overlapping bookings
+    # Active bookings: Menunggu Pembayaran, Menunggu Verifikasi, Lunas
+    # Overlap: existing_checkin < requested_checkout AND existing_checkout > requested_checkin
     rows = ambil_semua(
-        "SELECT r.tipe_kamar, r.harga_per_malam, r.kapasitas "
-        "FROM rooms r "
-        "WHERE LOWER(r.status) = 'tersedia' AND r.kapasitas >= %s "
-        "ORDER BY r.harga_per_malam, r.id_room",
-        (tamu,))
+        """
+        SELECT
+            r.tipe_kamar,
+            r.harga_per_malam,
+            r.kapasitas,
+            r.jumlah_kamar,
+            COALESCE(SUM(br.qty), 0) AS used_stock
+        FROM rooms r
+        LEFT JOIN booking_rooms br ON br.id_room = r.id_room
+        LEFT JOIN bookings b ON b.id_booking = br.id_booking
+            AND LOWER(b.status) IN ('menunggu pembayaran', 'menunggu verifikasi', 'lunas')
+            AND b.tanggal_checkin < %s
+            AND b.tanggal_checkout > %s
+        WHERE LOWER(r.status) = 'tersedia' AND r.kapasitas >= %s
+        GROUP BY r.id_room, r.tipe_kamar, r.harga_per_malam, r.kapasitas, r.jumlah_kamar
+        ORDER BY r.harga_per_malam, r.id_room
+        """,
+        (keluar, masuk, tamu))
+
+    # Compute available stock
+    for r in rows:
+        r["available_stock"] = max(0, int(r["jumlah_kamar"]) - int(r["used_stock"]))
+
     return jsonify(gabung_tipe(rows))
 
 
@@ -883,13 +1067,27 @@ def data_booking(b):
         "JOIN addons a ON a.id_addon = ba.id_addon "
         "WHERE ba.id_booking = %s ORDER BY a.id_addon",
         (b["id_booking"],))
+
+    # Get room selections from booking_rooms
+    room_selections = ambil_semua(
+        "SELECT br.tipe_kamar, br.qty, br.price_per_night, br.capacity_snapshot "
+        "FROM booking_rooms br WHERE br.id_booking = %s ORDER BY br.id",
+        (b["id_booking"],))
+
     status = b["status"].lower()
+
+    # For backward compatibility: use first room for roomId/roomPricePerNight
+    first_room = room_selections[0] if room_selections else {"tipe_kamar": b.get("tipe_kamar", ""), "price_per_night": b.get("harga_per_malam", 0)}
 
     return {
         "ref": buat_ref(b["id_booking"]),
         "status": STATUS_API.get(status, status),
-        "roomId": b["tipe_kamar"],
-        "roomPricePerNight": int(b["harga_per_malam"]),
+        "roomId": first_room["tipe_kamar"],
+        "roomPricePerNight": int(first_room["price_per_night"]),
+        "roomSelections": [
+            {"type": rs["tipe_kamar"], "qty": rs["qty"], "pricePerNight": int(rs["price_per_night"]), "capacity": rs["capacity_snapshot"]}
+            for rs in room_selections
+        ],
         "checkIn": str(b["tanggal_checkin"]),
         "checkOut": str(b["tanggal_checkout"]),
         "guests": b["jumlah_tamu"],
@@ -900,11 +1098,12 @@ def data_booking(b):
         "total": int(b["total_harga"]),
         "expiresAt": ms_utc(b["expires_at"]),
         "createdAt": ms_utc(b["created_at"]),
+        "confirmedAt": ms_utc(b.get("confirmed_at")),
+        "verifiedAt": ms_utc(b.get("verified_at")),
     }
 
 
-SQL_BOOKING = ("SELECT b.*, r.tipe_kamar, r.harga_per_malam FROM bookings b "
-               "JOIN rooms r ON r.id_room = b.id_room ")
+SQL_BOOKING = ("SELECT b.* FROM bookings b ")
 
 
 def booking_milik(ref):
@@ -915,7 +1114,7 @@ def booking_milik(ref):
     b = ambil_satu(SQL_BOOKING + "WHERE b.id_booking = %s", (id_booking,))
     if b is None:
         return None
-    if session["role"] != "admin" and b["id_user"] != session["id_user"]:
+    if session["role"] not in ("admin", "owner") and b["id_user"] != session["id_user"]:
         return None
     return b
 
@@ -940,7 +1139,7 @@ def api_detail_booking(ref):
 @app.route("/api/bookings", methods=["POST"])
 @api_harus_login
 def api_buat_booking():
-    if session["role"] == "admin":
+    if session["role"] in ("admin", "owner"):
         return api_error("Admins cannot make bookings.", 403)
 
     data = request.get_json(silent=True)
@@ -955,9 +1154,49 @@ def api_buat_booking():
     if error:
         return api_error(error, 400)
 
+    # Support both old format (roomId) and new format (roomSelections)
+    room_selections = data.get("roomSelections")
     tipe = data.get("roomId")
-    if not isinstance(tipe, str) or not tipe:
+
+    # Validate room selections
+    if room_selections is not None:
+        # New format: array of {type, qty}
+        if not isinstance(room_selections, list) or len(room_selections) == 0:
+            return api_error("Please choose at least one room.", 400)
+
+        # Merge duplicate types and validate each
+        merged = {}
+        total_rooms = 0
+        combined_capacity = 0
+        for sel in room_selections:
+            if not isinstance(sel, dict):
+                return api_error("Invalid room selection format.", 400)
+            rtype = sel.get("type")
+            qty = ke_int(sel.get("qty"))
+            if not isinstance(rtype, str) or not rtype:
+                return api_error("Room type is required.", 400)
+            if qty is None or qty <= 0:
+                return api_error("Room quantity must be a positive integer.", 400)
+            if rtype in merged:
+                merged[rtype] += qty
+            else:
+                merged[rtype] = qty
+            total_rooms += qty
+
+        if total_rooms == 0:
+            return api_error("Please choose at least one room.", 400)
+
+        room_selections = [{"type": t, "qty": q} for t, q in merged.items()]
+
+    elif tipe is not None:
+        # Old format: single roomId
+        if not isinstance(tipe, str) or not tipe:
+            return api_error("Please choose a room.", 400)
+        room_selections = [{"type": tipe, "qty": 1}]
+
+    else:
         return api_error("Please choose a room.", 400)
+
     if data.get("bank") not in BANK:
         return api_error("Please choose a valid bank.", 400)
 
@@ -986,28 +1225,84 @@ def api_buat_booking():
                 return api_error("One of the experiences is no longer available.", 409)
             harga_addon += int(r["harga"])
 
-    # transaksi + FOR UPDATE supaya dua orang tidak dapat kamar yang sama
+    # transaksi + FOR UPDATE untuk locking room rows
     batas = sekarang_utc() + timedelta(hours=BATAS_BAYAR_JAM)
     with transaksi():
-        kandidat = ambil_semua(
-            "SELECT id_room, harga_per_malam FROM rooms "
-            "WHERE tipe_kamar = %s AND LOWER(status) = 'tersedia' "
-            "AND kapasitas >= %s "
-            "ORDER BY harga_per_malam, id_room FOR UPDATE", (tipe, tamu))
+        # Lock all relevant room rows and validate availability
+        room_details = []
+        total_room_price = 0
+        combined_capacity = 0
 
-        kamar = kandidat[0] if kandidat else None
-        if kamar is None:
+        for sel in room_selections:
+            rtype = sel["type"]
+            qty = sel["qty"]
+
+            # Lock room rows FOR UPDATE
+            rows = ambil_semua(
+                """
+                SELECT r.id_room, r.harga_per_malam, r.kapasitas, r.jumlah_kamar,
+                       COALESCE(SUM(br.qty), 0) AS used_stock
+                FROM rooms r
+                LEFT JOIN booking_rooms br ON br.id_room = r.id_room
+                LEFT JOIN bookings b ON b.id_booking = br.id_booking
+                    AND LOWER(b.status) IN ('menunggu pembayaran', 'menunggu verifikasi', 'lunas')
+                    AND b.tanggal_checkin < %s
+                    AND b.tanggal_checkout > %s
+                WHERE r.tipe_kamar = %s AND LOWER(r.status) = 'tersedia'
+                GROUP BY r.id_room, r.harga_per_malam, r.kapasitas, r.jumlah_kamar
+                ORDER BY r.harga_per_malam, r.id_room FOR UPDATE
+                """,
+                (keluar, masuk, rtype))
+
+            if not rows:
+                return api_error(f"Room type '{rtype}' is not available.", 409)
+
+            # Sum up available stock across all rooms of this type
+            total_stock = sum(int(r["jumlah_kamar"]) for r in rows)
+            used_stock = sum(int(r["used_stock"]) for r in rows)
+            available_stock = max(0, total_stock - used_stock)
+
+            if qty > available_stock:
+                return api_error(
+                    f"Only {available_stock} room(s) available for '{rtype}' on selected dates.", 409)
+
+            # Use the first room's price/capacity as representative (cheapest due to ORDER BY)
+            room_details.append({
+                "id_room": rows[0]["id_room"],
+                "tipe_kamar": rtype,
+                "qty": qty,
+                "price_per_night": int(rows[0]["harga_per_malam"]),
+                "capacity": rows[0]["kapasitas"]
+            })
+            total_room_price += qty * int(rows[0]["harga_per_malam"])
+            combined_capacity += qty * rows[0]["kapasitas"]
+
+        # Validate total guests vs combined capacity
+        if tamu > combined_capacity:
             return api_error(
-                "This room is no longer available for the selected dates.", 409)
+                f"Total guests ({tamu}) exceeds combined capacity ({combined_capacity}) of selected rooms.", 400)
 
-        total = malam * int(kamar["harga_per_malam"]) + harga_addon
+        total = malam * total_room_price + harga_addon
+
+        # Insert booking header
         id_booking = jalankan(
             "INSERT INTO bookings (id_user, id_room, tanggal_checkin, "
             "tanggal_checkout, jumlah_tamu, total_harga, status, bank, "
-            "va_number, expires_at) "
-            "VALUES (%s, %s, %s, %s, %s, %s, 'Menunggu', %s, %s, %s)",
-            (session["id_user"], kamar["id_room"], masuk, keluar, tamu,
+            "va_number, expires_at, confirmed_at, verified_at) "
+            "VALUES (%s, %s, %s, %s, %s, %s, 'Menunggu Pembayaran', %s, %s, %s, NULL, NULL)",
+            (session["id_user"], room_details[0]["id_room"], masuk, keluar, tamu,
              total, data["bank"], buat_va(), batas))
+
+        # Insert booking_rooms detail rows
+        for rd in room_details:
+            jalankan(
+                "INSERT INTO booking_rooms (id_booking, id_room, tipe_kamar, qty, "
+                "price_per_night, capacity_snapshot) "
+                "VALUES (%s, %s, %s, %s, %s, %s)",
+                (id_booking, rd["id_room"], rd["tipe_kamar"], rd["qty"],
+                 rd["price_per_night"], rd["capacity"]))
+
+        # Insert addons
         for i in id_addon:
             jalankan("INSERT INTO booking_addons (id_booking, id_addon) "
                      "VALUES (%s, %s)", (id_booking, i))
@@ -1019,7 +1314,10 @@ def api_buat_booking():
 @app.route("/api/bookings/<ref>/pay", methods=["PATCH"])
 @api_harus_login
 def api_bayar(ref):
-    if session["role"] == "admin":
+    """User confirms they have transferred payment.
+    Changes status from 'Menunggu Pembayaran' to 'Menunggu Verifikasi'.
+    Does NOT set to 'Lunas' - admin must verify."""
+    if session["role"] in ("admin", "owner"):
         return api_error("Admins cannot confirm payments.", 403)
     b = booking_milik(ref)
     if b is None:
@@ -1029,15 +1327,23 @@ def api_bayar(ref):
     status = b["status"].lower()
     if status == "lunas":
         return jsonify({"ref": kode, "status": "paid"})
+    if status == "menunggu verifikasi":
+        return jsonify({"ref": kode, "status": "pending_verification"})
     if status == "batal":
         return api_error("This booking was cancelled or has expired.", 409)
+    if status == "kedaluwarsa":
+        return api_error("This booking has expired.", 409)
     if b["expires_at"] and b["expires_at"] < sekarang_utc():
         return api_error("This booking has expired.", 409)
+    if status != "menunggu pembayaran":
+        return api_error("This booking cannot be confirmed.", 409)
 
-    jalankan("UPDATE bookings SET status = 'lunas' "
-             "WHERE id_booking = %s AND LOWER(status) = 'menunggu'",
-             (b["id_booking"],))
-    return jsonify({"ref": kode, "status": "paid"})
+    # User confirms transfer - status becomes Menunggu Verifikasi
+    # confirmed_at is set to now
+    jalankan("UPDATE bookings SET status = 'Menunggu Verifikasi', confirmed_at = %s "
+             "WHERE id_booking = %s AND LOWER(status) = 'menunggu pembayaran'",
+             (sekarang_utc(), b["id_booking"]))
+    return jsonify({"ref": kode, "status": "pending_verification"})
 
 
 @app.route("/api/bookings/<ref>/cancel", methods=["PATCH"])
@@ -1048,12 +1354,18 @@ def api_batal(ref):
         return api_error("Booking not found.", 404)
     kode = buat_ref(b["id_booking"])
 
-    admin = session["role"] == "admin"
+    admin = session["role"] in ("admin", "owner")
     status = b["status"].lower()
     if status == "batal":
         return api_error("This booking is already cancelled.", 409)
+    if status == "kedaluwarsa":
+        return api_error("This booking has expired.", 409)
     if status == "lunas" and not admin:
         return api_error("Paid bookings can only be cancelled by an admin.", 403)
+    # Admin can cancel any status except already cancelled/expired
+    # Customer can cancel Menunggu Pembayaran, Menunggu Verifikasi
+    if not admin and status not in ("menunggu pembayaran", "menunggu verifikasi"):
+        return api_error("This booking cannot be cancelled.", 403)
 
     jalankan("UPDATE bookings SET status = 'batal' WHERE id_booking = %s",
              (b["id_booking"],))
@@ -1070,7 +1382,7 @@ def ok_pesan(pesan, kode=200):
 @api_harus_admin
 def api_admin_data():
     rooms = ambil_semua(
-        "SELECT r.id_room, r.tipe_kamar, r.harga_per_malam, r.kapasitas, r.status, "
+        "SELECT r.id_room, r.tipe_kamar, r.harga_per_malam, r.kapasitas, r.status, r.jumlah_kamar, "
         "(SELECT COUNT(*) FROM bookings b WHERE b.id_room = r.id_room) AS n "
         "FROM rooms r ORDER BY r.id_room")
     users = ambil_semua(
@@ -1082,10 +1394,14 @@ def api_admin_data():
         "(SELECT COUNT(*) FROM booking_addons x WHERE x.id_addon = a.id_addon) AS n "
         "FROM addons a ORDER BY a.id_addon")
     bookings = ambil_semua(
-        "SELECT b.*, u.username, r.tipe_kamar FROM bookings b "
+        "SELECT b.*, u.username FROM bookings b "
         "JOIN users u ON u.id_user = b.id_user "
-        "JOIN rooms r ON r.id_room = b.id_room "
         "ORDER BY b.id_booking DESC")
+
+    # Get room selections for each booking from booking_rooms
+    booking_rooms_map = {}
+    for br in ambil_semua("SELECT id_booking, tipe_kamar, qty FROM booking_rooms ORDER BY id_booking, id"):
+        booking_rooms_map.setdefault(br["id_booking"], []).append({"type": br["tipe_kamar"], "qty": br["qty"]})
 
     nama_addon = {}
     for x in ambil_semua(
@@ -1100,6 +1416,7 @@ def api_admin_data():
         "rooms": [{"id": r["id_room"], "type": r["tipe_kamar"],
                    "price": int(r["harga_per_malam"]),
                    "capacity": r["kapasitas"],
+                   "totalStock": int(r["jumlah_kamar"]),
                    "status": status_kamar_api(r["status"]),
                    "bookingCount": r["n"]} for r in rooms],
         "users": [{"id": u["id_user"], "username": u["username"],
@@ -1113,8 +1430,7 @@ def api_admin_data():
             "id": b["id_booking"],
             "ref": buat_ref(b["id_booking"]),
             "username": b["username"],
-            "room": b["tipe_kamar"],
-            "roomId": b["id_room"],
+            "roomSelections": booking_rooms_map.get(b["id_booking"], []),
             "checkIn": str(b["tanggal_checkin"]),
             "checkOut": str(b["tanggal_checkout"]),
             "guests": b["jumlah_tamu"],
@@ -1124,6 +1440,8 @@ def api_admin_data():
             "vaNumber": b["va_number"],
             "expiresAt": ms_utc(b["expires_at"]),
             "createdAt": ms_utc(b["created_at"]),
+            "confirmedAt": ms_utc(b.get("confirmed_at")),
+            "verifiedAt": ms_utc(b.get("verified_at")),
             "addons": nama_addon.get(b["id_booking"], []),
         } for b in bookings],
     })
@@ -1141,13 +1459,15 @@ def api_admin_tambah_kamar():
     tipe = str(data.get("type", "")).strip()
     harga = ke_int(data.get("price"))
     kapasitas = ke_int(data.get("capacity"))
+    jumlah_kamar = ke_int(data.get("totalStock"))
 
     if (not tipe or len(tipe) > 50 or harga is None or harga <= 0
-            or kapasitas is None or not 1 <= kapasitas <= MAKS_TAMU):
+            or kapasitas is None or not 1 <= kapasitas <= MAKS_TAMU
+            or jumlah_kamar is None or jumlah_kamar < 0):
         return api_error("Room data is not valid.", 400)
 
-    jalankan("INSERT INTO rooms (tipe_kamar, harga_per_malam, kapasitas, status) "
-             "VALUES (%s, %s, %s, 'Tersedia')", (tipe, harga, kapasitas))
+    jalankan("INSERT INTO rooms (tipe_kamar, harga_per_malam, kapasitas, status, jumlah_kamar) "
+             "VALUES (%s, %s, %s, 'Tersedia', %s)", (tipe, harga, kapasitas, jumlah_kamar))
     return ok_pesan("Room added.", 201)
 
 
@@ -1181,14 +1501,38 @@ def api_admin_hapus_kamar(id_room):
 def api_admin_hapus_user(id_user):
     if id_user == session["id_user"]:
         return api_error("You can't delete your own account.", 400)
-    if ambil_satu("SELECT 1 AS x FROM users WHERE id_user = %s", (id_user,)) is None:
+    target = ambil_satu("SELECT role FROM users WHERE id_user = %s", (id_user,))
+    if target is None:
         return api_error("User not found.", 404)
+    if target["role"] == "owner":
+        return api_error("Owner accounts cannot be deleted.", 403)
     pakai = ambil_satu("SELECT COUNT(*) AS n FROM bookings WHERE id_user = %s",
                        (id_user,))
     if pakai["n"] > 0:
         return api_error("This user has booking history and can't be deleted.", 400)
     jalankan("DELETE FROM users WHERE id_user = %s", (id_user,))
     return ok_pesan("User deleted.")
+
+
+@app.route("/api/admin/users/<int:id_user>/role", methods=["PUT"])
+@api_harus_owner
+def api_admin_update_user_role(id_user):
+    """Owner only: change a user's role to 'admin' or 'customer'."""
+    if id_user == session["id_user"]:
+        return api_error("You cannot change your own role.", 400)
+    data = body_json()
+    new_role = str(data.get("role", "")).strip().lower()
+    if new_role not in ("admin", "customer"):
+        return api_error("Role must be 'admin' or 'customer'.", 400)
+    target = ambil_satu("SELECT role FROM users WHERE id_user = %s", (id_user,))
+    if target is None:
+        return api_error("User not found.", 404)
+    if target["role"] == "owner":
+        return api_error("Cannot change role of an Owner account.", 403)
+    if target["role"] == new_role:
+        return ok_pesan(f"User already has role '{new_role}'.")
+    jalankan("UPDATE users SET role = %s WHERE id_user = %s", (new_role, id_user))
+    return ok_pesan(f"User role updated to {new_role}.")
 
 
 @app.route("/api/admin/bookings/<int:id_booking>/cancel", methods=["POST"])
@@ -1203,6 +1547,40 @@ def api_admin_batal_booking(id_booking):
     jalankan("UPDATE bookings SET status = 'batal' WHERE id_booking = %s",
              (id_booking,))
     return ok_pesan("Booking cancelled.")
+
+
+@app.route("/api/admin/bookings/<int:id_booking>/verify", methods=["POST"])
+@api_harus_admin
+def api_admin_verify_booking(id_booking):
+    """Admin approves payment verification: Menunggu Verifikasi -> Lunas."""
+    b = ambil_satu("SELECT status FROM bookings WHERE id_booking = %s",
+                   (id_booking,))
+    if b is None:
+        return api_error("Booking not found.", 404)
+    status = b["status"].lower()
+    if status != "menunggu verifikasi":
+        return api_error("Only bookings in 'Menunggu Verifikasi' can be verified.", 409)
+
+    jalankan("UPDATE bookings SET status = 'Lunas', verified_at = %s WHERE id_booking = %s",
+             (sekarang_utc(), id_booking))
+    return ok_pesan("Booking verified and marked as paid.")
+
+
+@app.route("/api/admin/bookings/<int:id_booking>/reject", methods=["POST"])
+@api_harus_admin
+def api_admin_reject_booking(id_booking):
+    """Admin rejects payment verification: Menunggu Verifikasi -> Batal."""
+    b = ambil_satu("SELECT status FROM bookings WHERE id_booking = %s",
+                   (id_booking,))
+    if b is None:
+        return api_error("Booking not found.", 404)
+    status = b["status"].lower()
+    if status != "menunggu verifikasi":
+        return api_error("Only bookings in 'Menunggu Verifikasi' can be rejected.", 409)
+
+    jalankan("UPDATE bookings SET status = 'batal' WHERE id_booking = %s",
+             (id_booking,))
+    return ok_pesan("Booking rejected and cancelled.")
 
 
 @app.route("/api/admin/addons", methods=["POST"])
@@ -1288,8 +1666,8 @@ def api_daftar_review():
     rating_filter = request.args.get("rating")
     sort = request.args.get("sort", "newest")  # newest, highest, lowest
 
-    # Build WHERE
-    where = []
+    # Build WHERE - public API only returns reviews with overall >= 3.0
+    where = [f"({OVERALL_SQL}) >= 3.0"]
     params = []
 
     if rating_filter and rating_filter.isdigit():
@@ -1298,7 +1676,7 @@ def api_daftar_review():
             where.append(f"FLOOR({OVERALL_SQL}) = %s")
             params.append(rf)
 
-    where_sql = "WHERE " + " AND ".join(where) if where else ""
+    where_sql = "WHERE " + " AND ".join(where)
 
     # Sort
     order_map = {
@@ -1338,8 +1716,8 @@ def api_daftar_review():
 
 @app.route("/api/reviews/summary", methods=["GET"])
 def api_review_summary():
-    """Public: overall rating, total reviews, star distribution, category averages."""
-    # Overall stats
+    """Public: overall rating, total reviews, star distribution, category averages (only visible reviews overall >= 3.0)."""
+    # Overall stats - only visible reviews
     stats = ambil_satu(f"""
         SELECT
             COUNT(*) AS total_reviews,
@@ -1350,14 +1728,16 @@ def api_review_summary():
             AVG(dining_rating) AS avg_dining,
             AVG({OVERALL_SQL}) AS avg_overall
         FROM reviews
+        WHERE ({OVERALL_SQL}) >= 3.0
     """)
 
-    # Star distribution (1-5 based on overall)
+    # Star distribution (1-5 based on overall) - only visible reviews
     dist_rows = ambil_semua(f"""
         SELECT
             FLOOR({OVERALL_SQL}) AS star,
             COUNT(*) AS count
         FROM reviews
+        WHERE ({OVERALL_SQL}) >= 3.0
         GROUP BY star
         ORDER BY star
     """)
@@ -1555,6 +1935,93 @@ def api_hapus_review(id_review):
 
     jalankan("DELETE FROM reviews WHERE id_review = %s", (id_review,))
     return ok_pesan("Review deleted.")
+
+
+# =====================================================================
+# API Admin/Owner Reviews (Ratings Dashboard)
+# =====================================================================
+
+def data_review_admin(r):
+    """Format review data for admin API response - includes visibility flag."""
+    base = data_review(r)
+    # Ambang memakai overall mentah sebelum dibulatkan untuk tampilan,
+    # sama seperti OVERALL_SQL di filter publik.
+    vals = [r["service_rating"], r["cleanliness_rating"], r["amenities_rating"], r["value_rating"]]
+    if r["dining_rating"] is not None:
+        vals.append(r["dining_rating"])
+    raw_overall = sum(vals) / len(vals)
+    base["visible"] = raw_overall >= 3.0
+    return base
+
+
+@app.route("/api/admin/reviews", methods=["GET"])
+@api_harus_admin
+def api_admin_reviews():
+    """Admin/Owner: list all reviews with visibility, pagination, filter."""
+    try:
+        page = max(1, int(request.args.get("page", 1)))
+        per_page = min(50, max(1, int(request.args.get("per_page", 10))))
+    except ValueError:
+        return api_error("Invalid pagination parameters.", 400)
+
+    visibility = request.args.get("visibility", "all")  # all, visible, hidden
+    sort = request.args.get("sort", "newest")  # newest, highest, lowest
+
+    # Build WHERE for visibility filter
+    where = []
+    params = []
+
+    if visibility == "visible":
+        where.append(f"({OVERALL_SQL}) >= 3.0")
+    elif visibility == "hidden":
+        where.append(f"({OVERALL_SQL}) < 3.0")
+
+    where_sql = "WHERE " + " AND ".join(where) if where else ""
+
+    # Sort
+    order_map = {
+        "newest": "r.created_at DESC",
+        "highest": f"({OVERALL_SQL}) DESC, r.created_at DESC",
+        "lowest": f"({OVERALL_SQL}) ASC, r.created_at DESC",
+    }
+    order_sql = order_map.get(sort, order_map["newest"])
+
+    # Count total
+    count_sql = f"SELECT COUNT(*) AS n FROM reviews r {where_sql}"
+    total = ambil_satu(count_sql, tuple(params))["n"]
+
+    # Global counts for summary cards
+    all_total = ambil_satu("SELECT COUNT(*) AS n FROM reviews")["n"]
+    visible_total = ambil_satu(f"SELECT COUNT(*) AS n FROM reviews WHERE ({OVERALL_SQL}) >= 3.0")["n"]
+    hidden_total = all_total - visible_total
+
+    # Fetch reviews
+    offset = (page - 1) * per_page
+    fetch_sql = f"""
+        SELECT r.*, u.username
+        FROM reviews r
+        JOIN users u ON u.id_user = r.id_user
+        {where_sql}
+        ORDER BY {order_sql}
+        LIMIT %s OFFSET %s
+    """
+    params_ext = tuple(params) + (per_page, offset)
+    rows = ambil_semua(fetch_sql, params_ext)
+
+    return jsonify({
+        "reviews": [data_review_admin(r) for r in rows],
+        "pagination": {
+            "page": page,
+            "per_page": per_page,
+            "total": total,
+            "total_pages": (total + per_page - 1) // per_page,
+        },
+        "counts": {
+            "total": all_total,
+            "visible": visible_total,
+            "hidden": hidden_total,
+        },
+    })
 
 
 if __name__ == "__main__":

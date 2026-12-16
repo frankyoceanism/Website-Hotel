@@ -5,13 +5,13 @@ const faqs = [
     id: 'checkin-checkout',
     question: 'Kapan waktu buat Check-in atau Check-out Hotel Gloriana?',
     answer:
-      'Check-in mulai pukul 14.00, check-out sampai 12.00. Kalau mau early check-in atau late check-out, bisa diatur sesuai ketersediaan.',
+      'Check-in mulai pukul 14.00, check-out sampai 12.00. Kalau mau early check-in atau late check-out, bisa diatur sesuai ketersediaan dengan menghubungi kontak kami.',
   },
   {
     id: 'pets',
-    question: 'Boleh ga bawa hewan peliharan ke Gloriana?',
+    question: 'Apakah boleh membawa hewan peliharan ke Gloriana?',
     answer:
-      'Sorry aja, hewan peliharaan nggak diperbolehkan di Hotel Gloriana Surabaya.',
+      'Sorry aja, hewan peliharaan tidak diperbolehkan di Hotel Gloriana Surabaya.',
   },
   {
     id: 'parking',
@@ -35,7 +35,7 @@ const faqs = [
     id: 'cancellation',
     question: 'Apa syarat buat mencancel booking yang udah terlanjur pesan?',
     answer:
-      'Bisa cancel gratis sampai 24 jam sebelum check-in. Lewat dari itu kena biaya satu malam.',
+      'Bisa cancel gratis sampai 24 jam sebelum check-in, dengan cara menghubungi kontak kami. Lewat dari itu sudah termasuk biaya satu malam.',
   },
 ]
 

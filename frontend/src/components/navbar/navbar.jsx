@@ -11,6 +11,7 @@ const ADMIN_TABS = [
   ['/admin/rooms', 'Rooms'],
   ['/admin/users', 'Users'],
   ['/admin/addons', 'Add-ons'],
+  ['/admin/ratings', 'Ratings'],
 ];
 
 // Halaman yang TIDAK menampilkan HotelBar
@@ -170,7 +171,7 @@ const Navbar = forwardRef(({ solid = false, variant = 'default' }, ref) => {
               {menuOpen && (
                 <div className="nav-menu" role="menu">
                   <div className="nav-menu__user">{user.username}</div>
-                  {user.role === 'admin' ? (
+                  {user.role === 'admin' || user.role === 'owner' ? (
                     isAdminBar ? (
                       <Link to="/" role="menuitem" onClick={() => setMenuOpen(false)}>
                         View website

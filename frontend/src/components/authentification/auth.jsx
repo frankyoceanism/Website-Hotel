@@ -106,6 +106,8 @@ function AuthDialog({ onClose, initialView, onSuccess }) {
     password: "",
   });
 
+  const [forgotEmail, setForgotEmail] = useState("");
+
   const [busy, setBusy] = useState(false);
 
   const [message, setMessage] = useState({
@@ -162,6 +164,43 @@ function AuthDialog({ onClose, initialView, onSuccess }) {
       onSuccess?.(result.user);
 
       onClose();
+    } catch (error) {
+      setMessage({
+        type: "error",
+        text: error.message || "Unable to connect to server.",
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /* ---------- FORGOT PASSWORD ---------- */
+
+  const handleForgotPassword = async (e) => {
+    e.preventDefault();
+
+    if (busy) return;
+
+    setBusy(true);
+    setMessage({ type: "", text: "" });
+
+    try {
+      const result = await api.forgotPassword({
+        email: forgotEmail.trim(),
+      });
+
+      if (!result.ok) {
+        throw new Error(
+          result.error || result.message || "Unable to request a password reset."
+        );
+      }
+
+      // Respons backend selalu generik (tidak membocorkan status email)
+      setMessage({
+        type: "success",
+        text: result.message ||
+          "If that email is registered, we have sent a password reset link. Please check your email.",
+      });
     } catch (error) {
       setMessage({
         type: "error",
@@ -290,6 +329,18 @@ function AuthDialog({ onClose, initialView, onSuccess }) {
                 autoComplete="current-password"
               />
 
+              <p className="auth__switch">
+                Forgot your password?{" "}
+
+                <button
+                  type="button"
+                  className="auth__link"
+                  onClick={() => changeView("forgot")}
+                >
+                  Reset it here
+                </button>
+              </p>
+
               <button
                 type="submit"
                 className="auth__submit"
@@ -312,6 +363,60 @@ function AuthDialog({ onClose, initialView, onSuccess }) {
                 SIGN UP
               </button>
             </div>
+          </div>
+        ) : view === "forgot" ? (
+          /* ---------- FORGOT PASSWORD VIEW ---------- */
+          <div className="auth__body">
+            <h2
+              id="auth-title"
+              className="auth__heading auth__heading--center"
+            >
+              FORGOT PASSWORD
+            </h2>
+
+            {message.text && (
+              <p
+                className={`auth__message auth__message--${message.type}`}
+                role="status"
+              >
+                {message.text}
+                {message.type === "error" && (
+                  <span className="err-id-note">{indonesianExplanation(message.text)}</span>
+                )}
+              </p>
+            )}
+
+            <form onSubmit={handleForgotPassword} className="auth__form">
+              <Field
+                label="Email"
+                name="forgot-email"
+                value={forgotEmail}
+                onChange={(e) => setForgotEmail(e.target.value)}
+                placeholder="Your registered email"
+                type="email"
+                autoComplete="email"
+              />
+
+              <button
+                type="submit"
+                className="auth__submit"
+                disabled={busy}
+              >
+                {busy ? "PLEASE WAIT..." : "SEND RESET LINK"}
+              </button>
+
+              <p className="auth__switch">
+                Remembered your password?{" "}
+
+                <button
+                  type="button"
+                  className="auth__link"
+                  onClick={() => changeView("signin")}
+                >
+                  Back to sign in
+                </button>
+              </p>
+            </form>
           </div>
         ) : (
           /* ---------- SIGN UP VIEW ---------- */

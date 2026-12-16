@@ -25,8 +25,24 @@ function RoomImages({ images = [], alt }) {
   );
 }
 
-function RoomStep({ rooms, guests, selectedId, onSelect }) {
+function RoomStep({ rooms, guests, roomSelections, onChange, onContinue }) {
   const [detailRoom, setDetailRoom] = useState(null);
+
+  const totalRooms = Object.values(roomSelections).reduce((sum, qty) => sum + qty, 0);
+  const combinedCapacity = rooms.reduce((sum, room) => {
+    const qty = roomSelections[room.name] || 0;
+    return sum + qty * room.capacity;
+  }, 0);
+
+  const handleQtyChange = (roomName, delta, room) => {
+    const current = roomSelections[roomName] || 0;
+    const newQty = Math.max(0, current + delta);
+    const available = room.availableStock || 0;
+    const clamped = Math.min(newQty, available);
+    onChange({ ...roomSelections, [roomName]: clamped > 0 ? clamped : undefined });
+  };
+
+  const canContinue = totalRooms > 0 && combinedCapacity >= guests;
 
   return (
     <section>
@@ -38,9 +54,13 @@ function RoomStep({ rooms, guests, selectedId, onSelect }) {
       )}
       <div className="bk-rooms">
         {rooms.map((room) => {
-          const fits = room.capacity >= guests;
+          const qty = roomSelections[room.name] || 0;
+          const soldOut = room.soldOut === true || (room.availableStock !== undefined && room.availableStock <= 0);
+          const fits = room.capacity >= 1;
+          const isSelected = qty > 0;
+
           return (
-            <article key={room.id} className={`bk-room${fits ? "" : " is-disabled"}`}>
+            <article key={room.id} className={`bk-room${soldOut ? " is-soldout" : ""}${!fits ? " is-disabled" : ""}${isSelected ? " is-selected" : ""}`}>
               <RoomImages images={room.images} alt={roomLabel(room)} />
               <div className="bk-room__info">
                 <div className="bk-room__top">
@@ -49,7 +69,7 @@ function RoomStep({ rooms, guests, selectedId, onSelect }) {
                     type="button"
                     className="bk-room__link"
                     onClick={() => setDetailRoom(room)}>
-                      Room Details
+                    Room Details
                   </button>
                 </div>
                 <p className="bk-room__desc">{room.description}</p>
@@ -61,19 +81,63 @@ function RoomStep({ rooms, guests, selectedId, onSelect }) {
                     <small>Rates from</small>
                     <strong>{formatNum(room.price)}</strong> IDR / Night
                   </div>
-                  <button
-                    type="button"
-                    className="bk-pill"
-                    disabled={!fits}
-                    onClick={() => onSelect(room.id)}
-                  >
-                    {!fits ? `Max ${room.capacity} guests` : selectedId === room.id ? "Selected" : "Select"}
-                  </button>
+                  {soldOut ? (
+                    <span className="bk-badge bk-badge--soldout">Sold Out</span>
+                  ) : (
+                    <div className="bk-qty">
+                      <button
+                        type="button"
+                        className="bk-qty__btn"
+                        onClick={() => handleQtyChange(room.name, -1, room)}
+                        disabled={qty <= 0}
+                        aria-label={`Decrease ${roomLabel(room)} quantity`}
+                      >
+                        −
+                      </button>
+                      <span className="bk-qty__val">{qty}</span>
+                      <button
+                        type="button"
+                        className="bk-qty__btn"
+                        onClick={() => handleQtyChange(room.name, +1, room)}
+                        disabled={qty >= (room.availableStock || 0)}
+                        aria-label={`Increase ${roomLabel(room)} quantity`}
+                      >
+                        +
+                      </button>
+                      <span className="bk-qty__stock">({room.availableStock} available)</span>
+                    </div>
+                  )}
                 </div>
               </div>
             </article>
           );
         })}
+      </div>
+
+      <div className="bk-room__summary">
+        <div className="bk-room__summary-row">
+          <span>Total Rooms Selected</span>
+          <strong>{totalRooms}</strong>
+        </div>
+        <div className="bk-room__summary-row">
+          <span>Combined Capacity</span>
+          <strong>{combinedCapacity} guests</strong>
+        </div>
+        <div className="bk-room__summary-row bk-room__summary-row--guests">
+          <span>Total Guests</span>
+          <strong>{guests}</strong>
+        </div>
+        {combinedCapacity < guests && (
+          <p className="bk-room__warning">Combined capacity must be at least equal to total guests.</p>
+        )}
+        <button
+          type="button"
+          className="bk-pill bk-pill--continue"
+          disabled={!canContinue}
+          onClick={onContinue}
+        >
+          Continue
+        </button>
       </div>
 
       {detailRoom && <RoomDetailsModal room={detailRoom} onClose={() => setDetailRoom(null)} />}

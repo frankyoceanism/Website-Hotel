@@ -4,11 +4,12 @@ import { PageHead, BookingsTable, bookingRef } from "./admin_ui.jsx";
 const FILTERS = [
   ["all", "Semua"],
   ["pending", "Tertunda"],
+  ["pending_verification", "Menunggu Verifikasi"],
   ["paid", "Dibayar"],
   ["cancelled", "Dibatalkan"],
 ];
 
-function AdminBookings({ data, askCancel }) {
+function AdminBookings({ data, askCancel, askVerify, askReject }) {
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
 
@@ -56,7 +57,7 @@ function AdminBookings({ data, askCancel }) {
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
-        <BookingsTable rows={rows} onCancel={askCancel} />
+        <BookingsTable rows={rows} onCancel={askCancel} onVerify={askVerify} onReject={askReject} />
       </section>
     </>
   );

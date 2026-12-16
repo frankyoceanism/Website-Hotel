@@ -44,6 +44,18 @@ export const api = {
 
   me: () => request("/api/me"),
 
+  forgotPassword: (body) =>
+    request("/api/forgot-password", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  resetPassword: (body) =>
+    request("/api/reset-password", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
   // Reviews
   getReviewsSummary: () => request("/api/reviews/summary"),
   getReviews: (params = {}) => {

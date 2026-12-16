@@ -5,9 +5,9 @@ function adminErrorId(message) {
     return message;
 }
 
-async function call(url, body) {
+async function call(url, body, method) {
   const res = await request(url, {
-    method: body === undefined ? "GET" : "POST",
+    method: method || (body === undefined ? "GET" : "POST"),
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (!res.ok) return { ok: false, message: adminErrorId(res.error) };
@@ -24,7 +24,16 @@ export const adminApi = {
   setRoomStatus: (id, status) => call(`/api/admin/rooms/${id}/status`, { status }),
   deleteRoom: (id) => call(`/api/admin/rooms/${id}/delete`, {}),
   deleteUser: (id) => call(`/api/admin/users/${id}/delete`, {}),
+  updateUserRole: (id, role) => call(`/api/admin/users/${id}/role`, { role }, "PUT"),
   cancelBooking: (id) => call(`/api/admin/bookings/${id}/cancel`, {}),
+  verifyBooking: (id) => call(`/api/admin/bookings/${id}/verify`, {}),
+  rejectBooking: (id) => call(`/api/admin/bookings/${id}/reject`, {}),
+  async getAdminReviews(params = {}) {
+    const qs = new URLSearchParams(params).toString();
+    const r = await call(`/api/admin/reviews${qs ? `?${qs}` : ""}`);
+    if (!r.ok) return r;
+    return { ok: true, reviews: r.reviews, pagination: r.pagination, counts: r.counts };
+  },
   addAddon: (b) => call("/api/admin/addons", b),
   setAddonStatus: (id, status) => call(`/api/admin/addons/${id}/status`, { status }),
   deleteAddon: (id) => call(`/api/admin/addons/${id}/delete`, {}),

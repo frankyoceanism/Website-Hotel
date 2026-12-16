@@ -47,8 +47,10 @@ function useNow(ms) {
 
 const LABEL = {
   paid: "Dibayar", pending: "Tertunda", cancelled: "Dibatalkan",
+  pending_verification: "Menunggu Verifikasi",
   available: "Tersedia", unavailable: "Tidak Tersedia",
-  admin: "Admin", customer: "Pelanggan",
+  admin: "Admin", customer: "Pelanggan", owner: "Owner",
+  visible: "Tampil", hidden: "Tersembunyi",
 };
 
 export function Badge({ kind }) {
@@ -124,10 +126,35 @@ export function formatDate(ms) {
 }
 
 // Klik ID booking untuk membuka rincian (tamu, pembayaran, add-on, kamar yang terpilih otomatis)
-export function BookingsTable({ rows, onCancel }) {
+export function BookingsTable({ rows, onCancel, onVerify, onReject }) {
   const [openId, setOpenId] = useState(null);
+  const [verifyModal, setVerifyModal] = useState(null);
+  const [rejectModal, setRejectModal] = useState(null);
   const now = useNow(30000);
-  const cols = onCancel ? 7 : 6;
+  const cols = (onCancel || onVerify || onReject) ? 7 : 6;
+
+  const openVerifyModal = (booking) => setVerifyModal(booking);
+  const closeVerifyModal = () => setVerifyModal(null);
+  const openRejectModal = (booking) => setRejectModal(booking);
+  const closeRejectModal = () => setRejectModal(null);
+
+  const handleVerify = async (booking) => {
+    try {
+      await onVerify(booking.id);
+      closeVerifyModal();
+    } catch (e) {
+      console.error("Verify failed:", e);
+    }
+  };
+
+  const handleReject = async (booking) => {
+    try {
+      await onReject(booking.id);
+      closeRejectModal();
+    } catch (e) {
+      console.error("Reject failed:", e);
+    }
+  };
 
   return (
     <div className="adm-table-wrap">
@@ -140,12 +167,13 @@ export function BookingsTable({ rows, onCancel }) {
             <th>Tanggal</th>
             <th>Total</th>
             <th>Status</th>
-            {onCancel && <th className="adm-right">Aksi</th>}
+            {(onCancel || onVerify || onReject) && <th className="adm-right">Aksi</th>}
           </tr>
         </thead>
         <tbody>
           {rows.map((b) => {
             const open = openId === b.id;
+            const isPendingVerification = b.status === "pending_verification";
             return (
               <Fragment key={b.id}>
                 <tr>
@@ -175,11 +203,21 @@ export function BookingsTable({ rows, onCancel }) {
                       <span className="adm-muted adm-left">{remaining(b.expiresAt, now)}</span>
                     )}
                   </td>
-                  {onCancel && (
+                  {(onCancel || onVerify || onReject) && (
                     <td className="adm-right">
-                      {b.status !== "cancelled" && (
+                      {b.status !== "cancelled" && b.status !== "paid" && !isPendingVerification && onCancel && (
                         <button type="button" className="adm-link adm-link--danger" onClick={() => onCancel(b)}>
                           Batalkan
+                        </button>
+                      )}
+                      {isPendingVerification && onVerify && (
+                        <button type="button" className="adm-link" onClick={() => openVerifyModal(b)}>
+                          Verifikasi
+                        </button>
+                      )}
+                      {isPendingVerification && onReject && (
+                        <button type="button" className="adm-link adm-link--danger" onClick={() => openRejectModal(b)}>
+                          Tolak
                         </button>
                       )}
                     </td>
@@ -194,9 +232,33 @@ export function BookingsTable({ rows, onCancel }) {
                         <div><span>Pembayaran</span>{b.bank ? `${b.bank} · ${b.vaNumber}` : "—"}</div>
                         <div><span>Add-on</span>{b.addons.length ? b.addons.join(", ") : "Nggak ada"}</div>
                         <div><span>Dibuat</span>{formatDate(b.createdAt)}</div>
+                        {b.confirmedAt && <div><span>User konfirmasi</span>{formatDate(b.confirmedAt)}</div>}
+                        {b.verifiedAt && <div><span>Diverifikasi</span>{formatDate(b.verifiedAt)}</div>}
                       </div>
                     </td>
                   </tr>
+                )}
+
+                {verifyModal && verifyModal.id === b.id && (
+                  <ConfirmDialog
+                    title="Verifikasi Pembayaran"
+                    message={`Yakin ingin memverifikasi booking ${bookingRef(b.id)} dari ${b.username}? Status akan berubah ke Lunas.`}
+                    confirmLabel="Verifikasi"
+                    danger={false}
+                    onConfirm={() => handleVerify(verifyModal)}
+                    onCancel={closeVerifyModal}
+                  />
+                )}
+
+                {rejectModal && rejectModal.id === b.id && (
+                  <ConfirmDialog
+                    title="Tolak Pembayaran"
+                    message={`Yakin ingin menolak booking ${bookingRef(b.id)} dari ${b.username}? Status akan berubah ke Dibatalkan dan inventaris dilepas.`}
+                    confirmLabel="Tolak"
+                    danger={true}
+                    onConfirm={() => handleReject(rejectModal)}
+                    onCancel={closeRejectModal}
+                  />
                 )}
               </Fragment>
             );

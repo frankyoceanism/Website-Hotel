@@ -6,6 +6,7 @@ import Bookings from './pages/bookings.jsx';
 import MyBookings from './pages/myBookings.jsx';
 import Admin from './pages/admin.jsx';
 import GuestReviews from './pages/guestReviews.jsx';
+import ResetPassword from './pages/resetPassword.jsx';
 
 
 function App() {
@@ -19,6 +20,7 @@ function App() {
       <Route path="/my-bookings" element={<MyBookings/>}/>
       <Route path="/reviews" element={<GuestReviews/>}/>
       <Route path="/admin/:section?" element={<Admin/>}/>
+      <Route path="/reset-password" element={<ResetPassword/>}/>
       <Route path="*" element={<Navigate to="/" replace />}/>
     </Routes>
   );

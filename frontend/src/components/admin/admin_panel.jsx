@@ -8,9 +8,10 @@ import AdminBookings from "./admin_bookings.jsx";
 import AdminRooms from "./admin_rooms.jsx";
 import AdminUsers from "./admin_users.jsx";
 import AdminAddons from "./admin_addons.jsx";
+import AdminRatings from "./admin_ratings.jsx";
 import "./admin.css";
 
-// section: "dashboard" | "bookings" | "rooms" | "users" | "addons" (dari rute /admin/:section)
+// section: "dashboard" | "bookings" | "rooms" | "users" | "addons" | "ratings" (dari rute /admin/:section)
 function AdminPanel({ section }) {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -88,7 +89,45 @@ function AdminPanel({ section }) {
           }
     );
 
-  const shared = { data, run, askConfirm, askCancel, goTo, me: user.username, meId: user.id };
+  const askVerify = (b) =>
+    askConfirm(
+      b.status === "pending_verification"
+        ? {
+            title: `Verifikasi booking ${bookingRef(b.id)}?`,
+            message: `Booking ${b.room} milik ${b.username} sudah dikonfirmasi transfer. Verifikasi akan mengubah status ke Lunas.`,
+            confirmLabel: "Ya, verifikasi",
+            danger: false,
+            onConfirm: () => run(() => adminApi.verifyBooking(b.id)),
+          }
+        : {
+            title: "Tidak bisa verifikasi",
+            message: `Booking ${bookingRef(b.id)} tidak dalam status Menunggu Verifikasi.`,
+            confirmLabel: "Oke",
+            danger: false,
+            onConfirm: () => {},
+          }
+    );
+
+  const askReject = (b) =>
+    askConfirm(
+      b.status === "pending_verification"
+        ? {
+            title: `Tolak pembayaran ${bookingRef(b.id)}?`,
+            message: `Booking ${b.room} milik ${b.username} akan ditolak. Status berubah ke Dibatalkan dan inventaris dilepas.`,
+            confirmLabel: "Ya, tolak",
+            danger: true,
+            onConfirm: () => run(() => adminApi.rejectBooking(b.id)),
+          }
+        : {
+            title: "Tidak bisa tolak",
+            message: `Booking ${bookingRef(b.id)} tidak dalam status Menunggu Verifikasi.`,
+            confirmLabel: "Oke",
+            danger: false,
+            onConfirm: () => {},
+          }
+    );
+
+  const shared = { data, run, askConfirm, askCancel, askVerify, askReject, goTo, me: user.username, meId: user.id, meRole: user.role };
 
   return (
     <div className="adm">
@@ -107,6 +146,7 @@ function AdminPanel({ section }) {
         {data && section === "rooms" && <AdminRooms {...shared} />}
         {data && section === "users" && <AdminUsers {...shared} />}
         {data && section === "addons" && <AdminAddons {...shared} />}
+        {section === "ratings" && <AdminRatings />}
       </main>
 
       {confirm && (
