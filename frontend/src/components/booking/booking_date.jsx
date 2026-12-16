@@ -106,9 +106,14 @@ function DateStep({ checkIn, checkOut, guests, busy, onChange, onSearch }) {
           onChange={(e) => onChange({ guests: Number(e.target.value) })}
           aria-label="Number of guests"
         >
-          {[1, 2, 3, 4, 5, 6].map((n) => (
-            <option key={n} value={n}>{n} Guest</option>
-          ))}
+          {[...Array(20)].map((_, i) => {
+            const n = i + 1;
+            return (
+              <option key={n} value={n}>
+                {n} Guest{n > 1 ? "s" : ""}
+              </option>
+            );
+          })}
         </select>
 
         <button

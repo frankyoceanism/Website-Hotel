@@ -28,6 +28,7 @@ export const adminApi = {
   cancelBooking: (id) => call(`/api/admin/bookings/${id}/cancel`, {}),
   verifyBooking: (id) => call(`/api/admin/bookings/${id}/verify`, {}),
   rejectBooking: (id) => call(`/api/admin/bookings/${id}/reject`, {}),
+  setBookingVisibility: (id, visible) => call(`/api/admin/bookings/${id}/visibility`, { visible }),
   async getAdminReviews(params = {}) {
     const qs = new URLSearchParams(params).toString();
     const r = await call(`/api/admin/reviews${qs ? `?${qs}` : ""}`);

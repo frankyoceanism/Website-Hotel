@@ -1023,11 +1023,11 @@ def api_ketersediaan():
             AND LOWER(b.status) IN ('menunggu pembayaran', 'menunggu verifikasi', 'lunas')
             AND b.tanggal_checkin < %s
             AND b.tanggal_checkout > %s
-        WHERE LOWER(r.status) = 'tersedia' AND r.kapasitas >= %s
+        WHERE LOWER(r.status) = 'tersedia'
         GROUP BY r.id_room, r.tipe_kamar, r.harga_per_malam, r.kapasitas, r.jumlah_kamar
         ORDER BY r.harga_per_malam, r.id_room
         """,
-        (keluar, masuk, tamu))
+        (keluar, masuk))
 
     # Compute available stock
     for r in rows:
@@ -1436,6 +1436,7 @@ def api_admin_data():
             "guests": b["jumlah_tamu"],
             "total": int(b["total_harga"]),
             "status": STATUS_API.get(b["status"].lower(), b["status"].lower()),
+            "visible": bool(b["visible"]),
             "bank": b["bank"],
             "vaNumber": b["va_number"],
             "expiresAt": ms_utc(b["expires_at"]),
@@ -1581,6 +1582,23 @@ def api_admin_reject_booking(id_booking):
     jalankan("UPDATE bookings SET status = 'batal' WHERE id_booking = %s",
              (id_booking,))
     return ok_pesan("Booking rejected and cancelled.")
+
+
+@app.route("/api/admin/bookings/<int:id_booking>/visibility", methods=["POST"])
+@api_harus_admin
+def api_admin_toggle_booking_visibility(id_booking):
+    """Admin/owner toggles booking visibility (displayed or hidden)."""
+    b = ambil_satu("SELECT visible FROM bookings WHERE id_booking = %s",
+                   (id_booking,))
+    if b is None:
+        return api_error("Booking not found.", 404)
+
+    new_visible = 1 - int(b["visible"])  # Toggle 1 <-> 0
+    jalankan("UPDATE bookings SET visible = %s WHERE id_booking = %s",
+             (new_visible, id_booking))
+
+    status_text = "displayed" if new_visible else "hidden"
+    return ok_pesan(f"Booking {status_text}.")
 
 
 @app.route("/api/admin/addons", methods=["POST"])

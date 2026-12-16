@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { PageHead, BookingsTable, bookingRef } from "./admin_ui.jsx";
+import { adminApi } from "../../data/adminservice.js";
 
 const FILTERS = [
   ["all", "Semua"],
@@ -9,7 +10,7 @@ const FILTERS = [
   ["cancelled", "Dibatalkan"],
 ];
 
-function AdminBookings({ data, askCancel, askVerify, askReject }) {
+function AdminBookings({ data, askCancel, askVerify, askReject, run }) {
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
 
@@ -26,6 +27,9 @@ function AdminBookings({ data, askCancel, askVerify, askReject }) {
       b.room.toLowerCase().includes(q)
     );
   });
+
+  const askToggleVisibility = (b) =>
+    run(() => adminApi.setBookingVisibility(b.id, !b.visible));
 
   return (
     <>
@@ -57,7 +61,7 @@ function AdminBookings({ data, askCancel, askVerify, askReject }) {
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
-        <BookingsTable rows={rows} onCancel={askCancel} onVerify={askVerify} onReject={askReject} />
+        <BookingsTable rows={rows} onCancel={askCancel} onVerify={askVerify} onReject={askReject} onToggleVisibility={askToggleVisibility} />
       </section>
     </>
   );

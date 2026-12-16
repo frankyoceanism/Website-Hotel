@@ -126,12 +126,13 @@ export function formatDate(ms) {
 }
 
 // Klik ID booking untuk membuka rincian (tamu, pembayaran, add-on, kamar yang terpilih otomatis)
-export function BookingsTable({ rows, onCancel, onVerify, onReject }) {
+export function BookingsTable({ rows, onCancel, onVerify, onReject, onToggleVisibility }) {
   const [openId, setOpenId] = useState(null);
   const [verifyModal, setVerifyModal] = useState(null);
   const [rejectModal, setRejectModal] = useState(null);
   const now = useNow(30000);
-  const cols = (onCancel || onVerify || onReject) ? 7 : 6;
+  const actionCols = (onCancel || onVerify || onReject) ? 1 : 0;
+  const cols = 7 + actionCols; // 7 base columns + optional action column
 
   const openVerifyModal = (booking) => setVerifyModal(booking);
   const closeVerifyModal = () => setVerifyModal(null);
@@ -156,6 +157,14 @@ export function BookingsTable({ rows, onCancel, onVerify, onReject }) {
     }
   };
 
+  const handleToggleVisibility = async (booking) => {
+    try {
+      await onToggleVisibility(booking.id, !booking.visible);
+    } catch (e) {
+      console.error("Toggle visibility failed:", e);
+    }
+  };
+
   return (
     <div className="adm-table-wrap">
       <table className="adm-table">
@@ -167,7 +176,8 @@ export function BookingsTable({ rows, onCancel, onVerify, onReject }) {
             <th>Tanggal</th>
             <th>Total</th>
             <th>Status</th>
-            {(onCancel || onVerify || onReject) && <th className="adm-right">Aksi</th>}
+            <th>Tampil</th>
+            {actionCols && <th className="adm-right">Aksi</th>}
           </tr>
         </thead>
         <tbody>
@@ -203,7 +213,20 @@ export function BookingsTable({ rows, onCancel, onVerify, onReject }) {
                       <span className="adm-muted adm-left">{remaining(b.expiresAt, now)}</span>
                     )}
                   </td>
-                  {(onCancel || onVerify || onReject) && (
+                  <td>
+                    <Badge kind={b.visible ? "visible" : "hidden"} />
+                    {onToggleVisibility && (
+                      <button
+                        type="button"
+                        className="adm-link"
+                        onClick={() => handleToggleVisibility(b)}
+                        title={b.visible ? "Sembunyikan booking" : "Tampilkan booking"}
+                      >
+                        {b.visible ? "Sembunyikan" : "Tampilkan"}
+                      </button>
+                    )}
+                  </td>
+                  {actionCols && (
                     <td className="adm-right">
                       {b.status !== "cancelled" && b.status !== "paid" && !isPendingVerification && onCancel && (
                         <button type="button" className="adm-link adm-link--danger" onClick={() => onCancel(b)}>

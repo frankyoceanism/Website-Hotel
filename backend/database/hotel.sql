@@ -62,24 +62,27 @@ CREATE TABLE `bookings` (
   `bank` varchar(20) DEFAULT NULL,
   `va_number` varchar(25) DEFAULT NULL,
   `expires_at` datetime DEFAULT NULL,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp()
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `confirmed_at` datetime DEFAULT NULL,
+  `verified_at` datetime DEFAULT NULL,
+  `visible` tinyint(1) NOT NULL DEFAULT 1
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data untuk tabel `bookings`
 --
 
-INSERT INTO `bookings` (`id_booking`, `id_user`, `id_room`, `tanggal_checkin`, `tanggal_checkout`, `total_harga`, `status`, `jumlah_tamu`, `bank`, `va_number`, `expires_at`, `created_at`) VALUES
-(39, 107, 9, '2026-12-01', '2026-12-02', 3125000, 'batal', 3, 'BNI', '8077 7816 5540 6988', '2026-11-23 09:16:33', '2026-12-01 05:37:14'),
-(40, 107, 7, '2026-12-08', '2026-12-10', 1900000, 'lunas', 2, 'MANDIRI', '8077 3391 9048 5780', '2026-11-23 09:29:30', '2026-12-01 05:37:14'),
-(41, 108, 10, '2026-12-30', '2027-01-02', 11425000, 'batal', 6, 'MANDIRI', '8077 4023 6052 3705', '2026-11-24 16:33:56', '2026-12-01 05:37:14'),
-(42, 109, 7, '2026-12-01', '2026-12-03', 5460000, 'lunas', 2, 'MANDIRI', '8077 0944 0487 9702', '2026-11-25 03:23:27', '2026-12-01 05:37:14'),
-(43, 107, 5, '2026-12-15', '2026-12-16', 600000, 'lunas', 2, 'BNI', '8077 5869 8304 1642', '2026-11-25 04:00:31', '2026-12-01 05:37:14'),
-(44, 109, 8, '2026-12-09', '2026-12-12', 3050000, 'lunas', 1, 'BNI', '8077 8405 2903 0416', '2026-11-25 04:02:50', '2026-12-01 05:37:14'),
-(45, 110, 10, '2026-12-31', '2027-01-02', 8635000, 'lunas', 2, 'BCA', '8077 9904 9881 5135', '2026-11-26 03:54:31', '2026-12-01 05:37:14'),
-(46, 107, 9, '2026-12-01', '2026-12-02', 2475000, 'lunas', 2, 'MANDIRI', '8077 4359 6593 5529', '2026-11-30 04:20:13', '2026-12-01 05:37:14'),
-(47, 107, 7, '2026-12-16', '2026-12-17', 2750000, 'lunas', 2, 'BNI', '8077 7024 9054 9958', '2026-11-30 04:24:32', '2026-12-01 05:37:14'),
-(48, 107, 6, '2026-12-15', '2026-12-18', 2375000, 'lunas', 2, 'BCA', '8077 3940 4254 1415', '2026-11-30 04:25:36', '2026-12-01 05:37:14');
+INSERT INTO `bookings` (`id_booking`, `id_user`, `id_room`, `tanggal_checkin`, `tanggal_checkout`, `total_harga`, `status`, `jumlah_tamu`, `bank`, `va_number`, `expires_at`, `created_at`, `confirmed_at`, `verified_at`, `visible`) VALUES
+(39, 107, 9, '2026-12-01', '2026-12-02', 3125000, 'Batal', 3, 'BNI', '8077 7816 5540 6988', '2026-11-23 09:16:33', '2026-12-01 05:37:14', NULL, NULL, 1),
+(40, 107, 7, '2026-12-08', '2026-12-10', 1900000, 'Lunas', 2, 'MANDIRI', '8077 3391 9048 5780', '2026-11-23 09:29:30', '2026-12-01 05:37:14', NULL, '2026-12-01 05:37:14', 1),
+(41, 108, 10, '2026-12-30', '2027-01-02', 11425000, 'Batal', 6, 'MANDIRI', '8077 4023 6052 3705', '2026-11-24 16:33:56', '2026-12-01 05:37:14', NULL, NULL, 1),
+(42, 109, 7, '2026-12-01', '2026-12-03', 5460000, 'Lunas', 2, 'MANDIRI', '8077 0944 0487 9702', '2026-11-25 03:23:27', '2026-12-01 05:37:14', NULL, '2026-12-01 05:37:14', 1),
+(43, 107, 5, '2026-12-15', '2026-12-16', 600000, 'Lunas', 2, 'BNI', '8077 5869 8304 1642', '2026-11-25 04:00:31', '2026-12-01 05:37:14', NULL, '2026-12-01 05:37:14', 1),
+(44, 109, 8, '2026-12-09', '2026-12-12', 3050000, 'Lunas', 1, 'BNI', '8077 8405 2903 0416', '2026-11-25 04:02:50', '2026-12-01 05:37:14', NULL, '2026-12-01 05:37:14', 1),
+(45, 110, 10, '2026-12-31', '2027-01-02', 8635000, 'Lunas', 2, 'BCA', '8077 9904 9881 5135', '2026-11-26 03:54:31', '2026-12-01 05:37:14', NULL, '2026-12-01 05:37:14', 1),
+(46, 107, 9, '2026-12-01', '2026-12-02', 2475000, 'Lunas', 2, 'MANDIRI', '8077 4359 6593 5529', '2026-11-30 04:20:13', '2026-12-01 05:37:14', NULL, '2026-12-01 05:37:14', 1),
+(47, 107, 7, '2026-12-16', '2026-12-17', 2750000, 'Lunas', 2, 'BNI', '8077 7024 9054 9958', '2026-11-30 04:24:32', '2026-12-01 05:37:14', NULL, '2026-12-01 05:37:14', 1),
+(48, 107, 6, '2026-12-15', '2026-12-18', 2375000, 'Lunas', 2, 'BCA', '8077 3940 4254 1415', '2026-11-30 04:25:36', '2026-12-01 05:37:14', NULL, '2026-12-01 05:37:14', 1);
 
 -- --------------------------------------------------------
 
@@ -111,6 +114,23 @@ INSERT INTO `booking_addons` (`id_booking`, `id_addon`) VALUES
 (46, 2),
 (47, 1),
 (48, 2);
+
+-- --------------------------------------------------------
+
+--
+-- Struktur dari tabel `booking_rooms`
+--
+
+CREATE TABLE `booking_rooms` (
+  `id` int(11) NOT NULL,
+  `id_booking` int(11) NOT NULL,
+  `id_room` int(11) NOT NULL,
+  `tipe_kamar` varchar(50) NOT NULL,
+  `qty` tinyint(3) unsigned NOT NULL DEFAULT 1,
+  `price_per_night` decimal(12,2) NOT NULL,
+  `capacity_snapshot` tinyint(3) unsigned NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
 
@@ -150,6 +170,7 @@ CREATE TABLE `rooms` (
   `id_room` int(11) NOT NULL,
   `tipe_kamar` varchar(50) NOT NULL,
   `harga_per_malam` int(11) NOT NULL,
+  `jumlah_kamar` int(11) NOT NULL DEFAULT 0,
   `status` varchar(20) NOT NULL DEFAULT 'Tersedia',
   `kapasitas` int(11) NOT NULL DEFAULT 2
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -158,13 +179,13 @@ CREATE TABLE `rooms` (
 -- Dumping data untuk tabel `rooms`
 --
 
-INSERT INTO `rooms` (`id_room`, `tipe_kamar`, `harga_per_malam`, `status`, `kapasitas`) VALUES
-(5, 'Standard', 350000, 'Tersedia', 2),
-(6, 'Deluxe', 550000, 'Tersedia', 2),
-(7, 'Suite', 2500000, 'Tersedia', 5),
-(8, 'Premium', 950000, 'Tersedia', 3),
-(9, 'Exclusive', 1750000, 'Tersedia', 4),
-(10, 'Presidential', 3500000, 'Tersedia', 6);
+INSERT INTO `rooms` (`id_room`, `tipe_kamar`, `harga_per_malam`, `jumlah_kamar`, `status`, `kapasitas`) VALUES
+(5, 'Standard', 350000, 10, 'Tersedia', 2),
+(6, 'Deluxe', 550000, 8, 'Tersedia', 2),
+(7, 'Suite', 2500000, 5, 'Tersedia', 5),
+(8, 'Premium', 950000, 6, 'Tersedia', 3),
+(9, 'Exclusive', 1750000, 4, 'Tersedia', 4),
+(10, 'Presidential', 3500000, 2, 'Tersedia', 6);
 
 -- --------------------------------------------------------
 
@@ -221,6 +242,27 @@ ALTER TABLE `bookings`
 ALTER TABLE `booking_addons`
   ADD PRIMARY KEY (`id_booking`,`id_addon`),
   ADD KEY `id_addon` (`id_addon`);
+
+--
+-- Indeks untuk tabel `booking_rooms`
+--
+ALTER TABLE `booking_rooms`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `id_booking` (`id_booking`),
+  ADD KEY `id_room` (`id_room`);
+
+--
+-- AUTO_INCREMENT untuk tabel `booking_rooms`
+--
+ALTER TABLE `booking_rooms`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- Ketidakleluasaan untuk tabel `booking_rooms`
+--
+ALTER TABLE `booking_rooms`
+  ADD CONSTRAINT `booking_rooms_ibfk_1` FOREIGN KEY (`id_booking`) REFERENCES `bookings` (`id_booking`) ON DELETE CASCADE,
+  ADD CONSTRAINT `booking_rooms_ibfk_2` FOREIGN KEY (`id_room`) REFERENCES `rooms` (`id_room`) ON DELETE RESTRICT;
 
 --
 -- Indeks untuk tabel `reviews`
@@ -289,6 +331,13 @@ ALTER TABLE `users`
 ALTER TABLE `bookings`
   ADD CONSTRAINT `bookings_ibfk_1` FOREIGN KEY (`id_user`) REFERENCES `users` (`id_user`),
   ADD CONSTRAINT `bookings_ibfk_2` FOREIGN KEY (`id_room`) REFERENCES `rooms` (`id_room`);
+
+--
+-- Ketidakleluasaan untuk tabel `booking_rooms`
+--
+ALTER TABLE `booking_rooms`
+  ADD CONSTRAINT `booking_rooms_ibfk_1` FOREIGN KEY (`id_booking`) REFERENCES `bookings` (`id_booking`) ON DELETE CASCADE,
+  ADD CONSTRAINT `booking_rooms_ibfk_2` FOREIGN KEY (`id_room`) REFERENCES `rooms` (`id_room`) ON DELETE RESTRICT;
 
 --
 -- Ketidakleluasaan untuk tabel `booking_addons`
